@@ -1,5 +1,9 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Offizielle WoltLab-6.3-Git-Referenz aktualisiert – 30. November 2026
+
+Der lesende Abgleich meldete ausschließlich den WCF-Git-Checkout der expliziten Linie 6.3 als veraltet. Der vorhandene SWPM-Abgleich synchronisierte ihn von `35378dd8…` auf `b84bbc32…`. Der Ausgangscommit ist als lokale Git-Referenz bewahrt und die vorherige Lockdatei ist gesichert. Die fünf anderen Git-Referenzen bestehen den Abgleich weiterhin. Die SHR1NKR-Referenzdokumentation wurde entsprechend abgeglichen. Der Schritt betraf die Git-Referenzen für die Entwicklung.
+
 ## Getrennte Referenzlinien und eigenständiges Recovery – 22. November 2026
 
 SWPM bleibt allgemeines Werkzeug für Einzelplugins, Apps und beliebige Paketfamilien. Die Zielversion wird ausdrücklich aus Paket-/WCF-Kompatibilität und gegebenenfalls ausgewähltem Familienmanifest bestimmt. Keine stillschweigende neueste Linie, kein Rückgriff auf fremde Core-/Typdefinitionen. Referenzen liegen getrennt unter `.references/X.Y/`; explizite alte Roots bleiben auswählbar. Herkunft, Branch, Commit und Core-Archivhash werden protokolliert. JSON-tsconfig mit direkten Compilerpfaden erforderlich; geerbte Konfigurationen werden mit Fehler abgewiesen. Verwaltete Referenzen erfordern eigenständige Git-Checkouts ohne umgeleitete oder geteilte Metadaten.
