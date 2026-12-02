@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Sprachschlüssel aus erforderlichen Paketen
+
+Die explizite Sprachprüfung erkennt literale Sprachschlüssel aus WoltLabs `FormFieldValidationError`, auch in mehrzeiligen Aufrufen. Sind die Paketquellen in einem expliziten Familienmanifest beschrieben, lesen die explizite und die PIP-Sprachprüfung auch die im Installations-PIP registrierten Sprachdateien der erforderlichen Pakete. Die Prüfung folgt dabei nur Pflichtabhängigkeiten und hält deutsche und englische Übersetzungen getrennt. Optionale Pakete liefern keine garantierten Sprachschlüssel.
+
+Die Tests decken unter anderem fehlende englische Übersetzungen, optionale Geschwister, transitive Anforderungen und nicht deklarierte Sprachdateien ab. Einzelpakete können weiterhin ohne Familienmanifest geprüft werden.
+
 ## Offizielle Git-Referenzen der Linie 6.3 aktualisiert
 
 Der vorhandene SWPM-Abgleich aktualisierte den WCF-Git-Checkout von `d7079cb64b56512154a8b3daa7ad47c357b77d41` auf `d41bb58ec076c804cfa8f8f551bf271ca72e5cd6`. Die vorherige Lockdatei ist bytegleich im Referenzverlauf gespeichert. Der alte Commit ist als Vorfahr und über eine eigene lokale Git-Referenz erreichbar. Die fünf übrigen Pins und die 6.2-Lockdatei blieben unverändert.

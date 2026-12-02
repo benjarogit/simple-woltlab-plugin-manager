@@ -26,6 +26,16 @@ if ! python3 "$SCRIPT_DIR/test_check_language_pip_keys.py"; then
     fail=1
 fi
 
+echo "== python: FormBuilder language keys =="
+if ! python3 "$SCRIPT_DIR/test_check_language_keys.py"; then
+    fail=1
+fi
+
+echo "== python: required family language sources =="
+if ! python3 "$SCRIPT_DIR/test_required_language_sources.py"; then
+    fail=1
+fi
+
 echo "== python: reference synchronization =="
 if ! python3 "$SCRIPT_DIR/test_reference_sync.py"; then
     fail=1

@@ -12,7 +12,9 @@ Exit 2 when orphaned or missing keys; exit 0 when clean.
 """
 from __future__ import annotations
 
+import os
 import re
+import runpy
 import sys
 from collections import Counter
 from collections import defaultdict
@@ -20,6 +22,11 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 WCF_PREFIX = "wcf."
+FORM_ERROR_KEY = re.compile(
+    r"\bnew\s+(?:\\?wcf\\system\\form\\builder\\field\\validation\\)?"
+    r"FormFieldValidationError\s*\(\s*(?:type:\s*)?(['\"])[\w.-]+\1\s*,\s*"
+    r"(?:languageItem:\s*)?(['\"])([\w.-]+)\2(?=\s*[,\)])"
+)
 
 
 def requires_plugin_language(key: str) -> bool:
@@ -90,6 +97,8 @@ def detect_key_prefixes(plugin_root: Path) -> tuple[str, ...]:
 def extract_keys_from_xml(xml_path: Path) -> set[str]:
     tree = ET.parse(xml_path)
     root = tree.getroot()
+    for deletion in root.findall("./{*}delete"):
+        root.remove(deletion)
     keys: set[str] = set()
     for elem in root.iter():
         if elem.tag.split("}")[-1] == "item":
@@ -121,6 +130,9 @@ def scan_php(path: Path, content: str, out: dict[str, list[tuple[str, int]]], ke
         for pat in patterns:
             for m in pat.finditer(line):
                 _track(out, m.group(1).strip(), path, i, key_prefixes)
+    for match in FORM_ERROR_KEY.finditer(content):
+        line = content.count("\n", 0, match.start(3)) + 1
+        _track(out, match.group(3), path, line, key_prefixes)
 
 
 def scan_tpl(path: Path, content: str, out: dict[str, list[tuple[str, int]]], key_prefixes: tuple[str, ...]) -> None:
@@ -169,6 +181,20 @@ def main() -> int:
     defined_de = extract_keys_from_xml(de_xml)
     defined_en = extract_keys_from_xml(en_xml)
     defined_all = defined_de | defined_en
+    available_de, available_en = defined_de, defined_en
+    family_manifest = os.environ.get("SWPM_FAMILY_MANIFEST") or os.environ.get("WOLTLAB_FAMILY_MANIFEST")
+    if family_manifest:
+        try:
+            pip = runpy.run_path(str(Path(__file__).with_name("check-language-pip-keys.py")))
+            sources = pip["required_family_sources"](temp_edit, Path(family_manifest))
+            catalogues = pip["language_catalogues"](temp_edit, sources)
+        except (OSError, ValueError, ET.ParseError, ImportError) as error:
+            print(f"Family language check failed: {error}", file=sys.stderr)
+            return 2
+        available_de = defined_de | catalogues.get("de", set())
+        available_en = defined_en | catalogues.get("en", set())
+        for source in sources:
+            key_prefixes = tuple(sorted(set(key_prefixes) | set(detect_key_prefixes(source))))
 
     used: dict[str, list[tuple[str, int]]] = defaultdict(list)
     scanners = {
@@ -192,8 +218,8 @@ def main() -> int:
     used_keys = set(used)
     plugin_used = {k for k in used_keys if requires_plugin_language(k)}
     orphaned = {k for k in defined_all if requires_plugin_language(k)} - used_keys
-    missing_in_de = plugin_used - defined_de
-    missing_in_en = plugin_used - defined_en
+    missing_in_de = plugin_used - available_de
+    missing_in_en = plugin_used - available_en
 
     app_prefixes = ", ".join(p for p in key_prefixes if p != WCF_PREFIX) or "(auto)"
     print("=== Defined keys (base): DE", len(defined_de), "EN", len(defined_en))

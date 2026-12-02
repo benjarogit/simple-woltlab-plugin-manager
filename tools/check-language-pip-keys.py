@@ -13,6 +13,11 @@ Hintergrund (Praxis-Befund 2026-07-16):
   Gruppenrechten) — sichtbarer Defekt, fällt im Store-Review auf.
 
 Geprüft werden nur Kategorien/Optionen, die das Plugin selbst deklariert.
+Mit explizitem Familienmanifest können passende Sprachkeys aus tatsächlich
+erforderlichen, transitiven Paketen stammen. Optionale Geschwister und nicht
+per Install-PIP ausgelieferte Sprachdateien sind keine garantierten Quellen.
+Der Verbraucher behält seine eigenen Zielsprachen; eine mehrsprachige Basis
+erzwingt keine weiteren Übersetzungen für ein einsprachiges Zusatzpaket.
 Hinweis: Wer eine bereits im Core existierende Options-Kategorie erneut
 deklariert, bekommt einen False Positive — Kategorien gehören nur in die XML,
 wenn das Plugin sie anlegt.
@@ -23,10 +28,13 @@ Exit 0 = sauber, 1 = Funde.
 Usage:
   check-language-pip-keys.py PLUGIN_DIR
   check-language-pip-keys.py --count PLUGIN_DIR
+  check-language-pip-keys.py --manifest FAMILY.json PLUGIN_DIR
 """
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import os
 import sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -36,24 +44,106 @@ def local_tag(tag: str) -> str:
     return tag.split("}")[-1] if "}" in tag else tag
 
 
-def defined_language_keys(root: Path) -> dict[Path, set[str]]:
+def defined_language_keys(root: Path, files: list[Path] | None = None) -> dict[Path, set[str]]:
     """Alle <item name="…">-Keys je Basis-Sprachdatei (language/*.xml)."""
     result: dict[Path, set[str]] = {}
-    lang_dir = root / "language"
-    if not lang_dir.is_dir():
-        return result
-    for xml in sorted(lang_dir.glob("*.xml")):
-        try:
-            tree = ET.parse(xml)
-        except ET.ParseError:
-            continue
+    if files is None:
+        files = list((root / "language").glob("*.xml"))
+        if (root / "language.xml").is_file():
+            files.append(root / "language.xml")
+    for xml in sorted(files):
+        language = ET.parse(xml).getroot()
+        for deletion in language.findall("./{*}delete"):
+            language.remove(deletion)
         keys = {
             el.get("name")
-            for el in tree.getroot().iter()
+            for el in language.iter()
             if local_tag(el.tag) == "item" and el.get("name")
         }
         result[xml] = keys
     return result
+
+
+def load_tool(name: str, filename: str):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / filename)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def required_family_sources(root: Path, manifest: Path | None) -> tuple[Path, ...]:
+    """Use the authoritative family graph; optional siblings never supply keys."""
+    if manifest is None:
+        return ()
+    family = load_tool("swpm_language_family", "check-family-deps.py")
+    result, errors = family.build_family(manifest.resolve())
+    if errors or not result.get("ok"):
+        raise ValueError("Ungültige Paketfamilie: " + "; ".join(errors))
+    xml = family.find_package_xml(root)
+    if xml is None:
+        raise ValueError("package.xml des geprüften Pakets fehlt")
+    metadata = family.read_package_meta(xml)
+    packages = {package["id"]: package for package in result["packages"]}
+    current = packages.get(metadata["id"])
+    if current is None or Path(current["xml"]).resolve() != xml.resolve():
+        raise ValueError("Geprüftes Paket gehört nicht zum angegebenen Familienmanifest")
+    seen = {metadata["id"]}
+    pending = [dependency for dependency, _ in current["requires"] if dependency in packages]
+    sources = []
+    while pending:
+        identifier = pending.pop()
+        if identifier in seen:
+            continue
+        seen.add(identifier)
+        package = packages[identifier]
+        sources.append(Path(package["xml"]).resolve().parent)
+        pending.extend(dependency for dependency, _ in package["requires"] if dependency in packages)
+    return tuple(sources)
+
+
+def shipped_language_files(root: Path) -> list[Path]:
+    """Only install-declared language payloads are guaranteed for a dependency.
+
+    Reuse the PIP parser. LanguagePackageInstallationPlugin supports the usual
+    language/*.xml default and explicit filename/wildcard instructions.
+    """
+    pip = load_tool("swpm_language_pips", "check-pip-sources.py")
+    _, instructions = pip.parse_package_xml(root / "package.xml")
+    files = set()
+    for instruction in instructions:
+        if instruction.group != "install" or instruction.pip_type != "language":
+            continue
+        pattern = instruction.value or "language/*.xml"
+        if Path(pattern).is_absolute() or ".." in Path(pattern).parts:
+            raise ValueError(f"Sprach-PIP verlässt den Paketbaum: {pattern}")
+        for filename in root.glob(pattern):
+            if filename.is_file():
+                resolved = filename.resolve()
+                if not resolved.is_relative_to(root.resolve()):
+                    raise ValueError(f"Sprach-PIP verweist außerhalb des Paketbaums: {filename}")
+                files.add(filename)
+    return sorted(files)
+
+
+def language_catalogues(root: Path, dependencies: tuple[Path, ...]) -> dict[str, set[str]]:
+    """Join matching language codes, never EN text into a missing DE phrase."""
+    own_keys = defined_language_keys(root)
+    requested_codes = {
+        (ET.parse(filename).getroot().get("languagecode") or filename.stem).lower()
+        for filename in own_keys
+    }
+    catalogues: dict[str, set[str]] = {}
+    for source in (root, *dependencies):
+        keys_by_file = own_keys if source == root else defined_language_keys(source, shipped_language_files(source))
+        for filename, keys in keys_by_file.items():
+            code = ET.parse(filename).getroot().get("languagecode") or filename.stem
+            # Preserve the consumer's locale set. A multilingual base must not
+            # suddenly require a standalone EN-only add-on to translate DE/FR.
+            if requested_codes and code.lower() not in requested_codes:
+                continue
+            catalogues.setdefault(code.lower(), set()).update(keys)
+    return catalogues
 
 
 def under_delete(el: ET.Element, parent_map: dict[ET.Element, ET.Element]) -> bool:
@@ -127,6 +217,7 @@ def main() -> int:
     )
     parser.add_argument("plugin_dir", type=Path)
     parser.add_argument("--count", action="store_true")
+    parser.add_argument("--manifest", type=Path, help="Explizites Paketfamilienmanifest (sonst SWPM_FAMILY_MANIFEST)")
     args = parser.parse_args()
 
     root = args.plugin_dir.resolve()
@@ -134,15 +225,25 @@ def main() -> int:
         print(f"Not a directory: {root}", file=sys.stderr)
         return 2
 
-    lang_keys = defined_language_keys(root)
-    if not lang_keys:
-        return 0
+    manifest = args.manifest
+    if manifest is None:
+        configured = os.environ.get("SWPM_FAMILY_MANIFEST") or os.environ.get("WOLTLAB_FAMILY_MANIFEST")
+        if configured:
+            manifest = Path(configured)
+    try:
+        dependencies = required_family_sources(root, manifest)
+        lang_keys = language_catalogues(root, dependencies)
+    except (OSError, ValueError, ET.ParseError, ImportError) as error:
+        print(f"PIP-Sprachprüfung nicht ausführbar: {error}", file=sys.stderr)
+        return 2
 
     total = 0
     for pip_path, key, what in required_keys(root):
         missing_in = sorted(
-            xml.name for xml, keys in lang_keys.items() if key not in keys
+            code for code, keys in lang_keys.items() if key not in keys
         )
+        if not lang_keys:
+            missing_in = ["keine garantierte Sprachdatei vorhanden"]
         if not missing_in:
             continue
         total += 1
