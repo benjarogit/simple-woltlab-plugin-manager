@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Offizielle WoltLab-6.3-Referenz aktualisiert – 2. Dezember 2026
+
+Der explizite SWPM-Referenzabgleich aktualisierte den WCF-Git-Checkout unter `.references/6.3/` von `a50fea7c90e8536f7d11da5806e3a524e0adce3a` auf `d7079cb64b56512154a8b3daa7ad47c357b77d41`. Der Ausgangscommit ist als lokale Git-Referenz gesichert. Die vorherige 6.3-Lockdatei liegt bytegleich im Referenzverlauf. Die übrigen fünf Referenzen waren aktuell. Die 6.2-Lockdatei war vor und nach dem Abgleich bytegleich.
+
+Der anschließende lesende Abgleich bestätigte alle sechs Pins. Die vorhandenen 42 Tests zu Referenzauswahl und Synchronisierung bestanden. Dieser Abgleich betrifft Git-Referenzquellen für SWPM. Installierte Suites und Suite-Archive waren außerhalb des Laufs. Private Nachweise liegen im gemeinsamen Workspace unter `development-harness/.state/live/shr1nkr-wcf-blockers-upstream-delta-run1/`. [Offizieller WoltLab-Commit](https://github.com/WoltLab/WCF/commit/d7079cb64b56512154a8b3daa7ad47c357b77d41)
+
 ## Offizielle WoltLab-6.3-Git-Referenz aktualisiert – 30. November 2026
 
 Der lesende Abgleich meldete ausschließlich den WCF-Git-Checkout der expliziten Linie 6.3 als veraltet. Der vorhandene SWPM-Abgleich synchronisierte ihn von `35378dd8…` auf `b84bbc32…`. Der Ausgangscommit ist als lokale Git-Referenz bewahrt und die vorherige Lockdatei ist gesichert. Die fünf anderen Git-Referenzen bestehen den Abgleich weiterhin. Die SHR1NKR-Referenzdokumentation wurde entsprechend abgeglichen. Der Schritt betraf die Git-Referenzen für die Entwicklung.
