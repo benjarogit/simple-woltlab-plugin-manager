@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Strict prüft AMD-Exporte aus erforderlichen Familienpaketen
+
+Der AMD-Prüfer folgt dem expliziten Familienmanifest über direkte und transitive Pflichtabhängigkeiten. Deren Module werden nur über einen Installations-Datei-PIP mit Ziel WCF berücksichtigt. Optionale Geschwister können fehlende Module nicht ersetzen. Bei explizitem `files_wcf/` wird eine dadurch verdrängte Root-Datei nicht als Anbieter erkannt. Der Validator führt den Prüfer auch ohne Sprachverzeichnis aus und wertet Fehler auf stderr sowie einen stillen Fehlercode aus.
+
+Die Werkzeugtestsuite bestand mit 119 Tests aus dem selektiven Git-Index. Darunter sind 32 Fälle für AMD-Auflösung, Exportform und Validator-Aufruf. Bash-Syntax war gültig. ShellCheck meldete dieselben Befunde vor und nach der Änderung. Die beiden privaten SHR1NKR-Updatearchive bestanden Build und Strict ohne Warnungen. Ihre 31 und 58 Nutzdateien waren bytegleich zu den zuvor gebauten Archiven. Die eigentliche Paketaktualisierung im ACP bleibt separat. Belege liegen unter `development-harness/.state/live/swpm-required-amd-run3/`. [Issue #8](https://github.com/benjarogit/simple-woltlab-plugin-manager/issues/8)
+
 ## Gemischtes WCF-Dateilayout schlägt vor dem Packen fehl
 
 Die gemeinsame PIP-Quellprüfung von Build und Validator meldet jetzt Root-Dateien in `js/`, `lib/bootstrap/` und `acp/uninstall/`, wenn `files_wcf/` das Packlayout vorgibt. Das bisher unterstützte Root-Layout und das explizite Layout bleiben verfügbar. Der Fehler nennt die ausgelassenen Verzeichnisse. Im JSON-Bericht stehen sie unter `shadowed_wcf_sources`.

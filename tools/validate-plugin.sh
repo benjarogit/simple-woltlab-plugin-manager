@@ -929,6 +929,35 @@ fi
 
 echo ""
 
+AMD_BASE="${VALIDATE_SOURCE_DIR:-.}"
+# JS AMD named exports for ACP require().setup()
+if command -v python3 &> /dev/null && [ -f "$TOOLS_DIR/check-js-amd-exports.py" ]; then
+    JS_AMD_ISSUES=0
+    JS_AMD_STATUS=0
+    JS_AMD_OUTPUT=$(python3 "$TOOLS_DIR/check-js-amd-exports.py" "$AMD_BASE" 2>&1) || JS_AMD_STATUS=$?
+    while IFS= read -r js_line; do
+        [ -z "$js_line" ] && continue
+        print_error "JavaScript AMD: $js_line"
+        log "ERROR" "JS AMD export: $js_line"
+        ERRORS=$((ERRORS + 1))
+        JS_AMD_ISSUES=$((JS_AMD_ISSUES + 1))
+    done <<< "$JS_AMD_OUTPUT"
+    if [ "$JS_AMD_STATUS" -ne 0 ] && [ "$JS_AMD_ISSUES" -eq 0 ]; then
+        print_error "JavaScript AMD: Prüfer ohne Diagnose abgebrochen (Exit $JS_AMD_STATUS)"
+        log "ERROR" "JS AMD export checker exited $JS_AMD_STATUS without a diagnostic"
+        ERRORS=$((ERRORS + 1))
+        JS_AMD_ISSUES=$((JS_AMD_ISSUES + 1))
+    fi
+    if [ $JS_AMD_ISSUES -eq 0 ]; then
+        print_success "JavaScript: AMD Named Exports OK"
+        log "INFO" "JS AMD export check OK"
+    fi
+else
+    print_warning "check-js-amd-exports.py nicht verfügbar, überspringe JS-Export-Check"
+    log "WARNING" "check-js-amd-exports.py nicht verfügbar"
+    WARNINGS=$((WARNINGS + 1))
+fi
+
 # 5. Prüfe Übersetzungen (Plugin Store Pflicht: DE + EN)
 echo -e "${YELLOW}🔍 Prüfe Übersetzungen (DE/EN Pflicht für Plugin Store)...${NC}"
 log "INFO" "Prüfe Übersetzungen"
@@ -988,26 +1017,6 @@ if [ -d "$LANG_BASE/language" ]; then
     else
         print_warning "check-language-categories.py nicht verfügbar, überspringe Sprach-Kategorie-Check"
         log "WARNING" "check-language-categories.py nicht verfügbar"
-        WARNINGS=$((WARNINGS + 1))
-    fi
-
-    # JS AMD named exports for ACP require().setup()
-    if command -v python3 &> /dev/null && [ -f "$TOOLS_DIR/check-js-amd-exports.py" ]; then
-        JS_AMD_ISSUES=0
-        while IFS= read -r js_line; do
-            [ -z "$js_line" ] && continue
-            print_error "JavaScript AMD: $js_line"
-            log "ERROR" "JS AMD export: $js_line"
-            ERRORS=$((ERRORS + 1))
-            JS_AMD_ISSUES=$((JS_AMD_ISSUES + 1))
-        done < <(python3 "$TOOLS_DIR/check-js-amd-exports.py" "$LANG_BASE" 2>/dev/null || true)
-        if [ $JS_AMD_ISSUES -eq 0 ]; then
-            print_success "JavaScript: AMD Named Exports OK"
-            log "INFO" "JS AMD export check OK"
-        fi
-    else
-        print_warning "check-js-amd-exports.py nicht verfügbar, überspringe JS-Export-Check"
-        log "WARNING" "check-js-amd-exports.py nicht verfügbar"
         WARNINGS=$((WARNINGS + 1))
     fi
 

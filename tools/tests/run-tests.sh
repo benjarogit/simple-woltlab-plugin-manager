@@ -41,6 +41,11 @@ if ! python3 "$SCRIPT_DIR/test_required_language_sources.py"; then
     fail=1
 fi
 
+echo "== python: required family AMD module exports =="
+if ! python3 "$SCRIPT_DIR/test_amd_required_sources.py"; then
+    fail=1
+fi
+
 echo "== python: reference synchronization =="
 if ! python3 "$SCRIPT_DIR/test_reference_sync.py"; then
     fail=1

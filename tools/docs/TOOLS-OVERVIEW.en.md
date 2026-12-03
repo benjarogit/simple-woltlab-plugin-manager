@@ -115,7 +115,7 @@ Run on **build** via `swpm-run-checks.sh`. Source: `swpm-check-registry.txt`.
 | language-option-placeholders | fail | `check-language-option-placeholders.py` | Option help without template placeholders (`{$url}` etc.) |
 | endpoint-registration | fail | `check-endpoint-registration.py` | RPC endpoints registered |
 | like-escaping | fail | `check-like-escaping.py` | LIKE + `escapeLikeValue` |
-| js-amd-exports | fail | `check-js-amd-exports.py` | AMD named exports (`setup`) |
+| js-amd-exports | fail | `check-js-amd-exports.py` | AMD `setup` exports in the package and WCF file payloads of required packages from the explicit family manifest |
 | style-package | fail | `check-style-package.py` | Style package `style.xml` / variables |
 | template-layout | warn | `check-template-layout.py` | Templates under `templates/` |
 | template-notices | warn | `check-template-notices.py` | Notice boxes |
