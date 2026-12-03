@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## WoltLab-Referenzen vom 3. Dezember 2026
+
+Die bestehende Synchronisierung für 6.3 aktualisierte WCF von `d41bb58` auf `2a278cf`. Sie archivierte den bisherigen Lock bytegleich. Die nachgelagerte Prüfung meldete alle sechs Referenzen als aktuell. Der 6.2-Lock behielt seine Prüfsumme. Die Testinstallationen wurden dabei nicht verändert.
+
+Lokaler Nachweis unter `development-harness/.state/live/shr1nkr-wcf-blockers-upstream-delta-run3/`.
+
 ## Sprachschlüssel aus erforderlichen Paketen
 
 Die explizite Sprachprüfung erkennt literale Sprachschlüssel aus WoltLabs `FormFieldValidationError`, auch in mehrzeiligen Aufrufen. Sind die Paketquellen in einem expliziten Familienmanifest beschrieben, lesen die explizite und die PIP-Sprachprüfung auch die im Installations-PIP registrierten Sprachdateien der erforderlichen Pakete. Die Prüfung folgt dabei nur Pflichtabhängigkeiten und hält deutsche und englische Übersetzungen getrennt. Optionale Pakete liefern keine garantierten Sprachschlüssel.
