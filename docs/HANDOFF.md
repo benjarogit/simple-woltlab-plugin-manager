@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## TypeScript-Referenz der WoltLab-6.3-Linie aktualisiert
+
+Die bestehende Synchronisierung für 6.3 aktualisierte WoltLabs `d.ts` von `8e95179` auf `763235f`. Der vorige Commit bleibt über eine lokale Git-Referenz erreichbar. Die vorherige Lockdatei wurde bytegleich im Referenzverlauf gesichert. Der anschließende lesende Abgleich bestätigte alle sechs Git-Referenzen der Linie 6.3. Für 6.2 waren bereits alle sechs Git-Referenzen aktuell. Die 6.2-Lockdatei behielt ihre Prüfsumme. Installierte Suites und Core-ZIPs waren außerhalb des Abgleichs.
+
+Die 42 Tests zur Referenzauswahl und Synchronisierung bestanden. Lokale Nachweise liegen im gemeinsamen Workspace unter `development-harness/.state/live/swpm-d-ts-refresh-run1/`. [Offizielle TypeScript-Referenz](https://github.com/WoltLab/d.ts/commit/763235f8c384652c91095d706aebd99039f6e06f)
+
 ## Strict prüft AMD-Exporte aus erforderlichen Familienpaketen
 
 Der AMD-Prüfer folgt dem expliziten Familienmanifest über direkte und transitive Pflichtabhängigkeiten. Deren Module werden nur über einen Installations-Datei-PIP mit Ziel WCF berücksichtigt. Optionale Geschwister können fehlende Module nicht ersetzen. Bei explizitem `files_wcf/` wird eine dadurch verdrängte Root-Datei nicht als Anbieter erkannt. Der Validator führt den Prüfer auch ohne Sprachverzeichnis aus und wertet Fehler auf stderr sowie einen stillen Fehlercode aus.
