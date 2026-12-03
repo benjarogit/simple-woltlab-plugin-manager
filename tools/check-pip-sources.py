@@ -185,11 +185,27 @@ def parse_package_xml(path: Path) -> tuple[str, list[Instruction]]:
     return version, instructions
 
 
+WCF_ROOT_SOURCE_DIRS = ("js", "lib/bootstrap", "acp/uninstall")
+
+
+def shadowed_wcf_sources(root: Path) -> list[str]:
+    """Find root payloads omitted by SWPM's explicit files_wcf/ layout."""
+    if not (root / "files_wcf").is_dir():
+        return []
+    shadowed = []
+    for relative in WCF_ROOT_SOURCE_DIRS:
+        directory = root / relative
+        if directory.is_symlink() or any(
+            item.name != ".gitkeep" and (item.is_file() or item.is_symlink())
+            for item in directory.rglob("*")
+        ):
+            shadowed.append(f"{relative}/")
+    return shadowed
+
+
 def has_file_sources(root: Path, app: str | None) -> bool:
     if app == "wcf":
-        return (root / "js").is_dir() or (root / "lib" / "bootstrap").is_dir() or (
-            root / "files_wcf"
-        ).is_dir()
+        return any((root / directory).is_dir() for directory in (*WCF_ROOT_SOURCE_DIRS, "files_wcf"))
     return (
         (root / "lib").is_dir()
         or (root / "acp").is_dir()
@@ -247,7 +263,7 @@ def resolve_target(
     if pip == "file":
         label = "files.tar ← files/ or lib/,acp/,style/"
         if inst.application == "wcf":
-            label = "files_wcf.tar ← js/, lib/bootstrap/ or files_wcf/"
+            label = "files_wcf.tar ← js/, lib/bootstrap/, acp/uninstall/ or files_wcf/"
         ok = has_file_sources(root, inst.application)
         return TargetResult(inst, label, ok, syncable)
 
@@ -423,6 +439,7 @@ def main() -> int:
 
     version, instructions = parse_package_xml(pkg_path)
     instructions = dedupe_instructions(instructions)
+    shadowed = shadowed_wcf_sources(root)
     package_id = pkg_path.parent.name
     try:
         tree = ET.parse(pkg_path)
@@ -469,7 +486,7 @@ def main() -> int:
             package_only.append(result)
 
     exit_code = 0
-    if missing or (case_errors and (args.strict_case or args.strict)):
+    if shadowed or missing or (case_errors and (args.strict_case or args.strict)):
         exit_code = 2
 
     if args.json:
@@ -489,6 +506,7 @@ def main() -> int:
                     "case_mismatch": len(case_errors),
                 },
                 "instructions": rows,
+                "shadowed_wcf_sources": shadowed,
                 "missing": [
                     {"pip": m.instruction.pip_type, "expected": m.expected}
                     for m in missing
@@ -527,6 +545,13 @@ def main() -> int:
     if case_errors:
         print(f"  Falsche Groß/Kleinschreibung: {len(case_errors)}")
 
+    if shadowed:
+        print()
+        print("Gemischtes WCF-Dateilayout: files_wcf/ verdrängt Root-Quellen.")
+        for directory in shadowed:
+            print(f"  - {directory}")
+        print("Die WCF-Dateien in files_wcf/ zusammenführen oder nur das Root-Layout verwenden.")
+
     if package_only:
         print()
         print("Hinweis: script/sql-Änderungen erfordern ACP-Paket-Update, kein Projekt-Abgleich.")
@@ -543,11 +568,7 @@ def main() -> int:
         for m in missing:
             fv = f" [{m.instruction.group}]" if m.instruction.group != "install" else ""
             print(f"  - {m.instruction.pip_type}: {m.expected}{fv}")
-        return 2
-
-    if case_errors and (args.strict_case or args.strict):
-        return 2
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Gemischtes WCF-Dateilayout schlägt vor dem Packen fehl
+
+Die gemeinsame PIP-Quellprüfung von Build und Validator meldet jetzt Root-Dateien in `js/`, `lib/bootstrap/` und `acp/uninstall/`, wenn `files_wcf/` das Packlayout vorgibt. Das bisher unterstützte Root-Layout und das explizite Layout bleiben verfügbar. Der Fehler nennt die ausgelassenen Verzeichnisse. Im JSON-Bericht stehen sie unter `shadowed_wcf_sources`.
+
+Vier Regressionstests und die vollständige Werkzeugtestsuite waren erfolgreich. Zwei neutrale Pakete enthielten im tatsächlichen `files_wcf.tar` beide erwarteten Dateien bytegleich. Build und Validator wiesen das gemischte Layout ab. Der fehlgeschlagene Build erzeugte kein Paket. Die Prüfung deckt Quelllayout und Archivinhalt ab. Eine native Installation war für diese Werkzeugprüfung außerhalb des Umfangs. [Issue #7](https://github.com/benjarogit/simple-woltlab-plugin-manager/issues/7)
+
 ## WoltLab-Referenzen vom 3. Dezember 2026
 
 Die bestehende Synchronisierung für 6.3 aktualisierte WCF von `d41bb58` auf `2a278cf`. Sie archivierte den bisherigen Lock bytegleich. Die nachgelagerte Prüfung meldete alle sechs Referenzen als aktuell. Der 6.2-Lock behielt seine Prüfsumme. Die Testinstallationen wurden dabei nicht verändert.
