@@ -189,6 +189,8 @@ python3 tools/fix-template-xss-escaping.py /path/to/plugin --dry-run
 
 **What it does:** Check and build related packages in dependency order via `swpm-family.json` (`family:check`, `family:build`, `family:validate`). Optional scaffold: `family:init --scaffold`.
 
+With an explicit manifest and required packages from the family, the existing language check warns when two packages in that dependency chain declare the same installation key for the same language target. The warning names the locale, key, and package identifiers. The family check also reports wildcard instructions that map several files to the same target. Referencing a key supplied by a required package remains supported.
+
 **Commands:**
 
 ```bash

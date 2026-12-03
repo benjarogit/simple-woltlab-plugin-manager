@@ -89,6 +89,85 @@ class RequiredLanguageTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(result.stdout, "")
 
+    def test_duplicate_installed_key_reports_locale_and_package_ids(self):
+        base, addon = self.base_and_addon()
+        self.language(addon, "en", [KEY])
+        manifest = self.manifest([addon, base])
+        result = self.run_check(addon, manifest)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(
+            result.stdout.strip(),
+            f"en:{KEY}: Mehrfach importiert von com.vendor.base, com.vendor.base.addon",
+        )
+        count = self.run_check(addon, manifest, count=True)
+        self.assertEqual((count.returncode, count.stdout.strip()), (1, "1"))
+
+    def test_transitive_family_can_have_two_required_owners(self):
+        base, addon = self.base_and_addon()
+        leaf = self.package("leaf", "com.vendor.leaf", ["com.vendor.base.addon"])
+        self.language(addon, "de", [KEY])
+        manifest = self.manifest([leaf, addon, base])
+        result = self.run_check(leaf, manifest)
+        self.assertEqual(result.returncode, 1)
+        expected = f"de:{KEY}: Mehrfach importiert von com.vendor.base, com.vendor.base.addon"
+        self.assertIn(expected, result.stdout)
+        build = subprocess.run(
+            ["bash", str(TOOLS / "swpm-run-checks.sh"), "--mode", "build", str(leaf)],
+            capture_output=True, text=True, env=dict(os.environ, SWPM_FAMILY_MANIFEST=str(manifest)),
+        )
+        self.assertIn(expected, build.stdout)
+
+    def test_unshipped_addon_catalogue_does_not_claim_ownership(self):
+        base, addon = self.base_and_addon()
+        xml = addon / "package.xml"
+        xml.write_text(xml.read_text().replace('<instruction type="language" />', ""))
+        self.language(addon, "en", [KEY])
+        result = self.run_check(addon, self.manifest([addon, base]))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_optional_sibling_does_not_supply_or_claim_language_in_required_closure(self):
+        base, addon = self.base_and_addon()
+        sibling = self.package("sibling", "com.vendor.sibling", ["com.vendor.base"])
+        self.language(sibling, "en", [KEY])
+        result = self.run_check(addon, self.manifest([addon, base, sibling]))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_same_package_can_supply_distinct_wildcard_language_targets(self):
+        base, addon = self.base_and_addon()
+        self.language(base, "en", [KEY], "extra-en.xml")
+        result = self.run_check(addon, self.manifest([addon, base]))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_unshipped_addon_catalogue_does_not_set_required_locales(self):
+        base, addon = self.base_and_addon(base_languages=True)
+        (base / "language/de.xml").unlink()
+        (addon / "language/en.xml").unlink()
+        xml = addon / "package.xml"
+        xml.write_text(xml.read_text().replace('<instruction type="language" />', ""))
+        result = self.run_check(addon, self.manifest([addon, base]))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_explicit_language_target_controls_collision(self):
+        base, addon = self.base_and_addon()
+        self.language(addon, "en", [KEY])
+        xml = addon / "package.xml"
+        xml.write_text(xml.read_text().replace(
+            '<instruction type="language" />',
+            '<instruction type="language" languagecode="de">language/en.xml</instruction>',
+        ))
+        result = self.run_check(addon, self.manifest([addon, base]))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"de:{KEY}: Mehrfach importiert", result.stdout)
+        self.assertNotIn(f"en:{KEY}: Mehrfach importiert", result.stdout)
+
+    def test_wildcard_cannot_claim_two_files_for_one_target(self):
+        base, addon = self.base_and_addon()
+        self.language(addon, "en", [KEY], "second.en.xml")
+        result = self.run_check(addon, self.manifest([addon, base]))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Mehrdeutiges Sprach-PIP-Ziel en: language/en.xml, language/second.en.xml", result.stderr)
+        self.assertNotIn("Mehrfach importiert", result.stdout)
+
     def test_transitive_required_sources_are_guaranteed(self):
         base, middle = self.base_and_addon()
         leaf = self.package("leaf", "com.vendor.base.leaf", ["com.vendor.base.addon"])
@@ -139,10 +218,16 @@ class RequiredLanguageTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("fehlt in de", result.stdout)
 
-    def test_language_code_not_filename_controls_catalogue(self):
+    def test_explicit_language_target_controls_catalogue(self):
         base, addon = self.base_and_addon()
         (base / "language/de.xml").unlink()
-        self.language(base, "de", [KEY], "german-phrases.xml")
+        self.language(base, "en", [KEY], "german-phrases.xml")
+        xml = base / "package.xml"
+        xml.write_text(xml.read_text().replace(
+            '<instruction type="language" />',
+            '<instruction type="language" languagecode="de">language/german-phrases.xml</instruction>'
+            '<instruction type="language">language/en.xml</instruction>',
+        ))
         result = self.run_check(addon, self.manifest([base, addon]))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

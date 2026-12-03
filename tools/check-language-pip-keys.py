@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import os
+import re
 import sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -102,7 +103,7 @@ def required_family_sources(root: Path, manifest: Path | None) -> tuple[Path, ..
     return tuple(sources)
 
 
-def shipped_language_files(root: Path) -> list[Path]:
+def shipped_language_payloads(root: Path) -> dict[Path, set[str]]:
     """Only install-declared language payloads are guaranteed for a dependency.
 
     Reuse the PIP parser. LanguagePackageInstallationPlugin supports the usual
@@ -110,40 +111,78 @@ def shipped_language_files(root: Path) -> list[Path]:
     """
     pip = load_tool("swpm_language_pips", "check-pip-sources.py")
     _, instructions = pip.parse_package_xml(root / "package.xml")
-    files = set()
+    files: dict[Path, set[str]] = {}
     for instruction in instructions:
         if instruction.group != "install" or instruction.pip_type != "language":
             continue
         pattern = instruction.value or "language/*.xml"
         if Path(pattern).is_absolute() or ".." in Path(pattern).parts:
             raise ValueError(f"Sprach-PIP verlässt den Paketbaum: {pattern}")
-        for filename in root.glob(pattern):
+        instruction_targets: dict[str, Path] = {}
+        for filename in sorted(root.glob(pattern)):
             if filename.is_file():
                 resolved = filename.resolve()
                 if not resolved.is_relative_to(root.resolve()):
                     raise ValueError(f"Sprach-PIP verweist außerhalb des Paketbaums: {filename}")
-                files.add(filename)
-    return sorted(files)
+                # The native PIP uses a single-file override when supplied.
+                # Wildcard instructions derive each destination from the filename.
+                code = instruction.language_code if "*" not in pattern else None
+                if code is None:
+                    match = re.search(r"([a-z-]+)\.xml$", filename.name, re.IGNORECASE)
+                    if match is None:
+                        raise ValueError(f"Sprachcode der PIP-Datei fehlt: {filename}")
+                    code = match.group(1)
+                code = code.lower()
+                if code in instruction_targets:
+                    first = instruction_targets[code].relative_to(root)
+                    second = filename.relative_to(root)
+                    raise ValueError(f"Mehrdeutiges Sprach-PIP-Ziel {code}: {first}, {second}")
+                instruction_targets[code] = filename
+        for code, filename in instruction_targets.items():
+            files.setdefault(filename, set()).add(code)
+    return files
+
+
+def language_code(filename: Path) -> str:
+    return (ET.parse(filename).getroot().get("languagecode") or filename.stem).lower()
 
 
 def language_catalogues(root: Path, dependencies: tuple[Path, ...]) -> dict[str, set[str]]:
     """Join matching language codes, never EN text into a missing DE phrase."""
     own_keys = defined_language_keys(root)
-    requested_codes = {
-        (ET.parse(filename).getroot().get("languagecode") or filename.stem).lower()
-        for filename in own_keys
-    }
+    requested_codes = {language_code(filename) for filename in own_keys}
     catalogues: dict[str, set[str]] = {}
     for source in (root, *dependencies):
-        keys_by_file = own_keys if source == root else defined_language_keys(source, shipped_language_files(source))
+        if dependencies:
+            destinations = shipped_language_payloads(source)
+            keys_by_file = defined_language_keys(source, list(destinations))
+            if source == root:
+                requested_codes = set().union(*destinations.values())
+        else:
+            keys_by_file = own_keys
+            destinations = {file: {language_code(file)} for file in keys_by_file}
         for filename, keys in keys_by_file.items():
-            code = ET.parse(filename).getroot().get("languagecode") or filename.stem
             # Preserve the consumer's locale set. A multilingual base must not
             # suddenly require a standalone EN-only add-on to translate DE/FR.
-            if requested_codes and code.lower() not in requested_codes:
-                continue
-            catalogues.setdefault(code.lower(), set()).update(keys)
+            for code in destinations[filename]:
+                if not requested_codes or code in requested_codes:
+                    catalogues.setdefault(code, set()).update(keys)
     return catalogues
+
+
+def shared_language_owners(root: Path, dependencies: tuple[Path, ...]) -> dict[tuple[str, str], set[str]]:
+    """Find separate packages that ship the same language item on install."""
+    owners: dict[tuple[str, str], set[str]] = {}
+    if not dependencies:
+        return owners
+    for package in (root, *dependencies):
+        identifier = ET.parse(package / "package.xml").getroot().attrib["name"]
+        payloads = shipped_language_payloads(package)
+        for filename, keys in defined_language_keys(package, list(payloads)).items():
+            for code in payloads[filename]:
+                for key in keys:
+                    owners.setdefault((code, key), set()).add(identifier)
+    return {entry: packages for entry, packages in owners.items() if len(packages) > 1}
 
 
 def under_delete(el: ET.Element, parent_map: dict[ET.Element, ET.Element]) -> bool:
@@ -233,11 +272,15 @@ def main() -> int:
     try:
         dependencies = required_family_sources(root, manifest)
         lang_keys = language_catalogues(root, dependencies)
+        shared_keys = shared_language_owners(root, dependencies)
     except (OSError, ValueError, ET.ParseError, ImportError) as error:
         print(f"PIP-Sprachprüfung nicht ausführbar: {error}", file=sys.stderr)
         return 2
 
-    total = 0
+    total = len(shared_keys)
+    if not args.count:
+        for (code, key), owners in sorted(shared_keys.items()):
+            print(f"{code}:{key}: Mehrfach importiert von {', '.join(sorted(owners))}")
     for pip_path, key, what in required_keys(root):
         missing_in = sorted(
             code for code, keys in lang_keys.items() if key not in keys

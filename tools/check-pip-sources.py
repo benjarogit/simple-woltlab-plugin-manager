@@ -63,6 +63,7 @@ class Instruction:
     value: str
     application: str | None
     fromversion: str | None
+    language_code: str | None = None
 
 
 @dataclass
@@ -180,7 +181,8 @@ def parse_package_xml(path: Path) -> tuple[str, list[Instruction]]:
             value = (inst.text or "").strip()
             application = inst.get("application")
             instructions.append(
-                Instruction(group, pip_type, value, application, fromversion)
+                Instruction(group, pip_type, value, application, fromversion,
+                            inst.get("languagecode") or inst.get("language"))
             )
     return version, instructions
 
@@ -364,7 +366,7 @@ def dedupe_instructions(instructions: list[Instruction]) -> list[Instruction]:
     seen: set[tuple] = set()
     out: list[Instruction] = []
     for i in instructions:
-        key = (i.group, i.fromversion, i.pip_type, i.value, i.application)
+        key = (i.group, i.fromversion, i.pip_type, i.value, i.application, i.language_code)
         if key in seen:
             continue
         seen.add(key)
