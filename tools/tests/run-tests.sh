@@ -21,8 +21,28 @@ if ! python3 "$SCRIPT_DIR/test_check_empty_pack_dirs.py"; then
     fail=1
 fi
 
+echo "== python: WCF source layout =="
+if ! python3 "$SCRIPT_DIR/test_wcf_source_layout.py"; then
+    fail=1
+fi
+
 echo "== python: language PIP keys =="
 if ! python3 "$SCRIPT_DIR/test_check_language_pip_keys.py"; then
+    fail=1
+fi
+
+echo "== python: FormBuilder language keys =="
+if ! python3 "$SCRIPT_DIR/test_check_language_keys.py"; then
+    fail=1
+fi
+
+echo "== python: required family language sources =="
+if ! python3 "$SCRIPT_DIR/test_required_language_sources.py"; then
+    fail=1
+fi
+
+echo "== python: required family AMD module exports =="
+if ! python3 "$SCRIPT_DIR/test_amd_required_sources.py"; then
     fail=1
 fi
 

@@ -189,6 +189,8 @@ python3 tools/fix-template-xss-escaping.py /pfad/zum/plugin --dry-run
 
 **Was es macht:** Mehrere zusammengehörige Pakete über `swpm-family.json` in der richtigen Reihenfolge prüfen und bauen (`family:check`, `family:build`, `family:validate`). Optional: Scaffold mit `family:init --scaffold`.
 
+Sind ein explizites Manifest und Pflichtpakete aus derselben Familie vorhanden, warnt die bestehende Sprachprüfung, wenn zwei Pakete in dieser Abhängigkeitskette denselben Installationsschlüssel für dasselbe Sprachziel definieren. Die Warnung nennt Sprache, Schlüssel und Paketkennungen. Die Familienprüfung meldet auch Wildcard-Anweisungen, die mehrere Dateien demselben Sprachziel zuordnen. Verweise auf Schlüssel aus Pflichtpaketen bleiben möglich.
+
 **Befehl:**
 
 ```bash
