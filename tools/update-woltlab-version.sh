@@ -67,6 +67,8 @@ if [[ -n "$preflight" ]] && (( CHECK_ONLY || ! SKIP_CORE || (rc != 0 && rc != 2)
     printf '%s\n' "$preflight"
 fi
 (( rc == 0 || rc == 2 )) || exit "$rc"
+# argparse can also exit 2, but without an update report.
+[[ -n "$preflight" ]] || exit 1
 if (( CHECK_ONLY )); then
     (( ! SKIP_CORE )) || exit "$rc"
     wanted="$VERSION"

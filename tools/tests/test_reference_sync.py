@@ -73,6 +73,25 @@ class ReferenceSyncTests(unittest.TestCase):
         self.assertEqual(report['references'][0]['status'], 'error')
         self.assertFalse(self.root.exists())
 
+    def test_invalid_source_map_stops_before_core_download(self):
+        self.sources.write_text('{}')
+        standalone = self.base / 'tools'
+        standalone.mkdir()
+        for filename in ('update-woltlab-version.sh', 'woltlab-refs-lib.sh',
+                         'woltlab-reference-selection.py', 'sync-woltlab-git.py'):
+            shutil.copy2(TOOLS / filename, standalone / filename)
+        download = standalone / 'download-woltlab-core.sh'
+        download.write_text('#!/bin/sh\nprintf "unexpected Core download\\n" >&2\nexit 91\n')
+        download.chmod(0o700)
+        env = {**os.environ, 'WOLTLAB_REFERENCES_ROOT': str(self.root),
+               'WOLTLAB_REFERENCE_SOURCES': str(self.sources)}
+        result = subprocess.run(['bash', str(standalone / 'update-woltlab-version.sh'), '6.3.0'],
+                                env=env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('sources must be a nonempty JSON object', result.stderr)
+        self.assertNotIn('unexpected Core download', result.stderr)
+        self.assertFalse(self.root.exists())
+
     def test_sync_pins_commit_and_check_changes_no_files(self):
         result = self.run_sync()
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
