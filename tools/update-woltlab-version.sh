@@ -62,8 +62,11 @@ REF_ARGS=(--root "$REF_ROOT" --line "$LINE")
 [[ -z "${WOLTLAB_REFERENCE_SOURCES:-}" ]] || REF_ARGS+=(--sources "$WOLTLAB_REFERENCE_SOURCES")
 # Preflight all references before a Core download or any reference mutation.
 rc=0
-python3 "$TOOLS_DIR/sync-woltlab-git.py" "${REF_ARGS[@]}" --check || rc=$?
-(( rc != 1 )) || exit 1
+preflight="$(python3 "$TOOLS_DIR/sync-woltlab-git.py" "${REF_ARGS[@]}" --check)" || rc=$?
+if [[ -n "$preflight" ]] && (( CHECK_ONLY || ! SKIP_CORE || (rc != 0 && rc != 2) )); then
+    printf '%s\n' "$preflight"
+fi
+(( rc == 0 || rc == 2 )) || exit "$rc"
 if (( CHECK_ONLY )); then
     (( ! SKIP_CORE )) || exit "$rc"
     wanted="$VERSION"

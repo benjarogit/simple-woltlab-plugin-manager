@@ -49,6 +49,30 @@ class ReferenceSyncTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertFalse(self.root.exists())
 
+    def test_shell_apply_returns_one_json_report(self):
+        for content in ('initial\n', 'upstream change\n'):
+            with self.subTest(content=content):
+                if content != 'initial\n':
+                    (self.origin / 'source.txt').write_text(content)
+                    self.git(self.origin, 'commit', '-am', 'next')
+                result = self.run_sync(shell=True)
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                report = json.loads(result.stdout)
+                self.assertFalse(report['check_only'])
+                row, = report['references']
+                self.assertEqual(row['status'], 'current')
+                self.assertEqual(row['local_commit'], self.git(self.origin, 'rev-parse', 'HEAD'))
+                self.assertEqual((self.root / 'sample/source.txt').read_text(), content)
+
+    def test_shell_apply_reports_failed_preflight_without_writes(self):
+        self.git(self.origin, 'branch', '-m', '6.2')
+        result = self.run_sync(shell=True)
+        self.assertEqual(result.returncode, 1, result.stderr + result.stdout)
+        report = json.loads(result.stdout)
+        self.assertTrue(report['check_only'])
+        self.assertEqual(report['references'][0]['status'], 'error')
+        self.assertFalse(self.root.exists())
+
     def test_sync_pins_commit_and_check_changes_no_files(self):
         result = self.run_sync()
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
