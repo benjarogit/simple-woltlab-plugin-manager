@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## ACP-Assetprüfung für gestufte Familienquellen eingegrenzt und bestätigt
+
+Der isolierte SHR1NKR-Build mit `81d605b` brach ab, weil die ACP-Assetprüfung bei Familienpfaden `package.xml` im äußeren Buildverzeichnis suchte. Die Korrektur nutzt ein vorhandenes `temp_edit/package.xml` und überspringt den aufgelösten Eintrag des gerade gebauten Pakets. Assets aus Familiennachbarn werden weiterhin nur über deklarierte Pflichtabhängigkeiten berücksichtigt.
+
+Fünf ACP-Assettests des isolierten Kandidaten bestanden. Der neue Fall prüft den gestuften Pfad des Prüfpakets und seiner Pflichtabhängigkeit sowie eine fehlende Datei. Anschließend bestanden derselbe SHR1NKR-Build und die strikte SWPM-Validierung ohne Befunde. Der private Nachweis `goal-family-current-committed-payload-20261211.json` hat die SHA-256 `f714fb33e3f72cb940c2493198940f62e4088f24cd6497d7c049289797d782f2`. Unabhängig davon bleiben die weiteren lokalen Änderungen an AMD- und Build-Prüfungen im Arbeitsbaum. GitHub-CI und Review des neuen Commits sind getrennte Nachweise. [SWPM PR #6](https://github.com/benjarogit/simple-woltlab-plugin-manager/pull/6)
+
 ## TypeScript-Referenz der WoltLab-6.3-Linie aktualisiert
 
 Die bestehende Synchronisierung für 6.3 aktualisierte WoltLabs `d.ts` von `8e95179` auf `763235f`. Der vorige Commit bleibt über eine lokale Git-Referenz erreichbar. Die vorherige Lockdatei wurde bytegleich im Referenzverlauf gesichert. Der anschließende lesende Abgleich bestätigte alle sechs Git-Referenzen der Linie 6.3. Für 6.2 waren bereits alle sechs Git-Referenzen aktuell. Die 6.2-Lockdatei behielt ihre Prüfsumme. Installierte Suites und Core-ZIPs waren außerhalb des Abgleichs.
