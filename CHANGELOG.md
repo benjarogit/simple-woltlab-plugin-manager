@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Der Bericht zum Vorlagencheck nennt ungültige Modifier und Script-Ausgabe als Prüfumfang. Dynamische CSS-Werte brauchen eine gesonderte Prüfung. Fehlende oder nicht ausführbare Checks erscheinen als Warnung.
+
 ## Version 1.3.0 – 2026-07-31
 
 ### Plugin-Manager

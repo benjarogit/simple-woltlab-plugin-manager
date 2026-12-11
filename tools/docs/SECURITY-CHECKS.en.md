@@ -22,6 +22,8 @@ Full registry including fail/warn and runner flags: [Tools overview](TOOLS-OVERV
 
 New **build** fail checks: add a line in `swpm-check-registry.txt` plus a script under `tools/`.
 
+This template check looks for unsupported modifiers and checks script output with pattern-based rules. Review dynamic CSS values in `style` attributes against the allowed values for each property. WoltLab HTML escaping protects the attribute structure. CSS value validation is a separate check.
+
 ## Registry topics (overview)
 
 The full table is in the [Tools overview](TOOLS-OVERVIEW.md). Deep-dives and related guides:
