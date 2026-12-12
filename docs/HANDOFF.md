@@ -1,5 +1,14 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Sprachprüfung #15 – 12. Dezember 2026
+
+Der bisherige Prüfer meldete eingebettete lang-Aufrufe auch im strengen Build als fehlerfrei. Jetzt liest er die XML-Einträge einschließlich mehrzeiliger CDATA und meldet Datei, Anfangszeile und Schlüssel. Der erste Gegencheck zeigte Fehlalarme in Vorlagenkommentaren und Literalblöcken. Beide wurden reproduziert, behoben und unabhängig nachgeprüft. Ein nachfolgender echter Aufruf wird weiterhin erkannt. Die Anleitungen für Deutsch und Englisch wurden abgeglichen.
+
+Lauf `swpm-language-integrity-run4` auf Basis von #14 (`ab3fc63`). 68 Python-Tests und beide Shell-Testgruppen bestanden über `bash tools/tests/run-tests.sh`. Bei der strengen Validierung eines neutralen Pakets mit WCF 6.2.9 und 6.3.0 dev 1 ergab Klartext jeweils Exit 0. Der eingebettete Aufruf ergab Exit 1 mit je einer Meldung pro Sprache. Bash-Syntax fehlerfrei. ShellCheck meldet wie zuvor zwölf Hinweise und Warnungen. Der Prüfer nutzt die Python-Standardbibliothek und braucht keinen Suite-Start.
+
+Den Branch nach der Übernahme von #14 auf den Zielbranch abstimmen. Vor der Übernahme CI und unabhängiges PR-Review prüfen. Es wurde keine Veröffentlichung erstellt.
+
+
 ## Eigenständige Paketbeispiele – 12. Dezember 2026
 
 Beispiele, Editor-Konfiguration und Prüfhinweise verwenden allgemeine Paketfälle. Die explizite Auswahl des Familienmanifests bleibt erhalten. Lokale Manifeste und Hilfsskripte werden unabhängig vom Paketnamen ausgeschlossen.

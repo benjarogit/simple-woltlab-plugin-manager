@@ -1011,21 +1011,21 @@ if [ -d "$LANG_BASE/language" ]; then
         WARNINGS=$((WARNINGS + 1))
     fi
 
-    # Struktur-Integrität: ungültige Attribute (variant), doppelte Keys, {if} in wcf.global
-    # variant="informal" existiert in WoltLab nicht (XSD-invalide);
-    # doppelte Keys werden beim Import still überschrieben (letzter gewinnt).
+    # Sprachwerte, Attribute, doppelte Schlüssel und unzulässige Template-Aufrufe.
     if command -v python3 &> /dev/null && [ -f "$TOOLS_DIR/check-language-integrity.py" ]; then
-        LANG_INT_ISSUES=0
-        while IFS= read -r int_line; do
-            [ -z "$int_line" ] && continue
-            print_error "Sprach-XML: $(echo "$int_line" | cut -d: -f3-)"
-            echo -e "   ${YELLOW}→${NC} $(echo "$int_line" | cut -d: -f1) Zeile $(echo "$int_line" | cut -d: -f2)"
-            log "ERROR" "Language integrity: $int_line"
+        if ! LANG_INT_OUTPUT=$(python3 "$TOOLS_DIR/check-language-integrity.py" "$LANG_BASE"); then
+            print_error "Sprach-XML: Integritätsprüfung konnte nicht abgeschlossen werden"
+            log "ERROR" "Language integrity check failed to run"
             ERRORS=$((ERRORS + 1))
-            LANG_INT_ISSUES=$((LANG_INT_ISSUES + 1))
-        done < <(python3 "$TOOLS_DIR/check-language-integrity.py" "$LANG_BASE" 2>/dev/null || true)
-        if [ $LANG_INT_ISSUES -eq 0 ]; then
-            print_success "Sprach-XML: keine ungültigen Attribute / doppelten Keys"
+        elif [ -n "$LANG_INT_OUTPUT" ]; then
+            while IFS= read -r int_line; do
+                [ -z "$int_line" ] && continue
+                print_error "Sprach-XML: $int_line"
+                log "ERROR" "Language integrity: $int_line"
+                ERRORS=$((ERRORS + 1))
+            done <<< "$LANG_INT_OUTPUT"
+        else
+            print_success "Sprach-XML: Integritätsprüfung bestanden"
             log "INFO" "Language integrity check OK"
         fi
     else

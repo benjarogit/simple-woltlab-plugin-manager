@@ -2,6 +2,20 @@
 
 So translations work on package update and at runtime. Common pitfalls from reviews and WoltLab 6.2.x.
 
+## Language item values
+
+Keep labels in the item itself or pass the translated label as a template variable.
+A nested `{lang}` call fails the build and validation, including calls with
+attributes or multiline CDATA. This rule applies to direct categories and
+categories inside `<import>`. XML comments and deletion entries supply no
+translated text. The check ignores examples inside `{literal}…{/literal}` and
+template comments. Calls in ordinary template files remain valid.
+
+`python3 tools/check-language-integrity.py /path/to/plugin` reports the file,
+the opening line of the item and its key. The standalone checker writes findings
+to standard output. The build and validation commands turn those findings into
+errors. Malformed XML and files containing a DOCTYPE are reported as unreadable.
+
 ## Category ↔ item name (required)
 
 On import, WoltLab checks each `<item>` against its parent `<category>` (`LanguageEditor::validateItemName`).
