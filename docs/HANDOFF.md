@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Prüfumfang für Template-Modifier, Script und CSS ausgewiesen
+
+Der Validator nennt den tatsächlichen Umfang des Vorlagenchecks und verweist bei dynamischen `style`-Werten auf eine getrennte Werteprüfung. Fehlende Checker, Werkzeugfehler und nicht lesbare Vorlagen melden keinen erfolgreichen Vorlagencheck. Der numerische `--count` sowie Exitcodes 0 und 1 für lesbare Vorlagen bleiben erhalten. Lesefehler liefert der Checker mit Exitcode 2. Die bestehende Abstufung im Build und die Warnungsregeln der Einzelvalidierung bleiben erhalten.
+
+Die Testsuite bestand mit 133 Python-Tests und den Bash-Prüfungen. Fünf neue Fälle decken CSS-Hinweis, Modifier-Befund, fehlenden Checker, Fehlerstatus und ungültiges UTF-8 ab. Die ShellCheck-Befunde stimmen mit dem Ausgangsstand überein. Das gestufte Prüfpaket `6b57ceb4…` bestand den Strict-Lauf mit dem erwarteten CSS-Hinweis ohne Fehler und Warnungen. Der private Nachweis `goal-swpm-template-check-scope-strict-run2-20261211.log` hat die SHA-256 `2ae5111c1523d7387e64fcee7405e37da6dcd78301cc6f2c93da6624ad029006`. Ein unabhängiger Review bestätigte den Umfang. [SWPM #10](https://github.com/benjarogit/simple-woltlab-plugin-manager/issues/10)
+
 ## ACP-Assetprüfung für gestufte Familienquellen eingegrenzt und bestätigt
 
 Der isolierte Familien-Build mit `81d605b` brach ab, weil die ACP-Assetprüfung bei Familienpfaden `package.xml` im äußeren Buildverzeichnis suchte. Die Korrektur nutzt ein vorhandenes `temp_edit/package.xml` und überspringt den aufgelösten Eintrag des gerade gebauten Pakets. Assets aus Familiennachbarn werden weiterhin nur über deklarierte Pflichtabhängigkeiten berücksichtigt.

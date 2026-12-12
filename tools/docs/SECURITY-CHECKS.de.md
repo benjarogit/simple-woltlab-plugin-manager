@@ -22,6 +22,8 @@ Vollständige Registry inkl. fail/warn und Runner-Flags: [Tools-Übersicht](TOOL
 
 Neue **Build**-Fail-Checks: Zeile in `swpm-check-registry.txt` + Skript unter `tools/`.
 
+Der Vorlagencheck hier erkennt ungültige Modifier und prüft die Ausgabe in Script-Blöcken anhand von Regeln. Dynamische CSS-Werte in `style`-Attributen separat gegen die jeweils zulässigen Werte prüfen. WoltLabs HTML-Maskierung schützt die Attributstruktur. Die Gültigkeit eines CSS-Werts ist eine eigene Prüfung.
+
 ## Registry-Themen (Überblick)
 
 Die ausführliche Tabelle steht in der [Tools-Übersicht](TOOLS-OVERVIEW.md). Hier die Deep-Dives und verwandten Guides:

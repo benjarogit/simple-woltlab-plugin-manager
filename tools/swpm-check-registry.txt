@@ -8,7 +8,7 @@
 language-categories|fail|check-language-categories.py|language|Sprach-XML Kategorien
 language-integrity|fail|check-language-integrity.py|language|Sprach-XML Integrität
 language-option-placeholders|fail|check-language-option-placeholders.py|language|Option-Hilfe ohne Template-Platzhalter
-template-xss|fail|check-template-xss.py|templates|Template XSS / ungueltige Modifier
+template-xss|fail|check-template-xss.py|templates|Template-Modifier und Script-Ausgabe
 template-modifiers|fail|check-template-modifiers.py|templates|Template-Modifier Whitelist
 template-foreach|fail|check-template-foreach.py|templates|Foreach-Loop-Variablen
 template-double-brace|fail|check-template-double-brace.py|templates|Doppelte {{ in Templates (JSDoc/Mustache)

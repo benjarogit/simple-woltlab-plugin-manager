@@ -42,7 +42,7 @@ def line_number(text: str, index: int) -> int:
 def scan_file(path: Path) -> list[tuple[int, str, str]]:
     try:
         content = path.read_text(encoding="utf-8")
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         return [(0, "read-error", str(exc))]
 
     issues: list[tuple[int, str, str]] = []
@@ -80,7 +80,10 @@ def iter_templates(root: Path):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check WoltLab .tpl files for XSS/compile risks")
+    parser = argparse.ArgumentParser(
+        description="Check WoltLab templates for unsupported modifiers and script output escaping",
+        epilog="Review dynamic CSS values in style attributes separately.",
+    )
     parser.add_argument("plugin_dir", type=Path)
     parser.add_argument("--count", action="store_true")
     args = parser.parse_args()
@@ -91,15 +94,19 @@ def main() -> int:
         return 2
 
     total = 0
+    read_error = False
     for tpl in iter_templates(root):
         for line_no, kind, snippet in scan_file(tpl):
             total += 1
+            read_error |= kind == "read-error"
             if not args.count:
                 rel = tpl.relative_to(root) if tpl.is_relative_to(root) else tpl
                 print(f"{rel}:{line_no}:{kind}:{snippet}")
 
     if args.count:
         print(total)
+    if read_error:
+        return 2
     return 1 if total else 0
 
 

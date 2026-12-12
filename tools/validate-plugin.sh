@@ -489,37 +489,37 @@ if [ -n "$EXTRACTED_DIR" ]; then
 
     echo ""
 
-    # Security-Check: XSS in Templates
-    echo -e "${YELLOW}🛡️  Security-Check: XSS in Templates...${NC}"
-    log "INFO" "Prüfe Templates auf XSS-Risiken"
-    XSS_ISSUES=0
+    # Vorlagencheck: ungültige Modifier und Script-Ausgabe
+    echo -e "${YELLOW}🛡️  Vorlagencheck: Modifier und Script-Ausgabe...${NC}"
+    print_info "Dynamische CSS-Werte in style-Attributen separat auf zulässige Werte prüfen."
+    log "INFO" "Vorlagencheck: Modifier und Script-Ausgabe, ohne Prüfung dynamischer CSS-Werte"
 
     if command -v python3 &> /dev/null && [ -f "$TOOLS_DIR/check-template-xss.py" ]; then
-        while IFS= read -r xss_line; do
-            [ -z "$xss_line" ] && continue
-            xss_file=$(echo "$xss_line" | cut -d: -f1)
-            xss_line_no=$(echo "$xss_line" | cut -d: -f2)
-            xss_kind=$(echo "$xss_line" | cut -d: -f3)
-            print_warning "XSS ($xss_kind) in $xss_file Zeile $xss_line_no"
-            echo -e "   ${YELLOW}→${NC} |encodeHTML für HTML, {unsafe:\$var|encodeJS} in <script>"
-            echo -e "   ${YELLOW}→${NC} Auto-Fix: python3 tools/fix-template-xss-escaping.py PLUGIN_DIR --dry-run"
-            log "WARNING" "XSS: $xss_line"
+        xss_status=0
+        xss_output=$(python3 "$TOOLS_DIR/check-template-xss.py" "$EXTRACTED_DIR" 2>&1) || xss_status=$?
+        if [ "$xss_status" -eq 0 ] && [ -z "$xss_output" ]; then
+            print_success "Keine Befunde zu Modifiern oder Script-Ausgabe"
+            log "INFO" "Vorlagencheck ohne Befunde im geprüften Regelumfang"
+        elif [ "$xss_status" -eq 1 ] && [ -n "$xss_output" ]; then
+            while IFS= read -r xss_line; do
+                [ -z "$xss_line" ] && continue
+                print_warning "Vorlagenbefund: $xss_line"
+                log "WARNING" "$xss_line"
+                WARNINGS=$((WARNINGS + 1))
+            done <<< "$xss_output"
+            print_info "HTML-Ausgabe nutzt WoltLabs Maskierung. Script-Werte benötigen eine zum Kontext passende JS-Kodierung."
+        else
+            print_warning "Vorlagencheck nicht abgeschlossen (Exit $xss_status)"
+            if [ -n "$xss_output" ]; then
+                print_info "$xss_output"
+                log "WARNING" "$xss_output"
+            fi
             WARNINGS=$((WARNINGS + 1))
-            XSS_ISSUES=$((XSS_ISSUES + 1))
-        done < <(python3 "$TOOLS_DIR/check-template-xss.py" "$EXTRACTED_DIR" 2>/dev/null || true)
+        fi
     else
-        print_warning "check-template-xss.py nicht verfügbar, überspringe XSS-Check"
-        log "WARNING" "XSS-Check übersprungen"
+        print_warning "check-template-xss.py oder python3 fehlt. Vorlagencheck übersprungen."
+        log "WARNING" "Vorlagencheck übersprungen"
         WARNINGS=$((WARNINGS + 1))
-    fi
-
-    if [ $XSS_ISSUES -eq 0 ]; then
-        print_success "Keine offensichtlichen XSS-Risiken gefunden"
-        log "INFO" "XSS Check: Keine Probleme"
-    else
-        print_warning "$XSS_ISSUES potenzielle XSS-Probleme gefunden"
-        echo -e "   ${YELLOW}Hinweis:${NC} Plugin Store lehnt unsichere Templates ab!"
-        log "WARNING" "$XSS_ISSUES XSS Warnungen"
     fi
 
     echo ""
