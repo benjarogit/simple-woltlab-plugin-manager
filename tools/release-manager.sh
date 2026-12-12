@@ -156,7 +156,7 @@ swpm_release_stage_safe() {
         ".cursorignore"
         "CLAUDE.md"
         "tools/manager-push.env"
-        "tools/swpm-force-remove-shrinkr.php"
+        tools/swpm-force-remove-*.php
         "tools/swpm-install-once.php"
         "tools/swpm-uninstall-once.php"
         "tools/uninstall-package-once.php"
@@ -165,6 +165,9 @@ swpm_release_stage_safe() {
     for path in "${exclude_files[@]}"; do
         [ -e "$path" ] && git reset HEAD -- "$path" 2>/dev/null || true
     done
+    # Local root manifests can already be in the index. Keep public examples and schemas.
+    git reset -q HEAD -- 'swpm-family.json' 'swpm-family.*.json' \
+        ':(exclude)swpm-family.example.json' ':(exclude)swpm-family.schema.json'
     # Editor-/Agent-Scratchfiles
     while IFS= read -r -d '' path; do
         git reset HEAD -- "$path" 2>/dev/null || true
@@ -183,11 +186,11 @@ swpm_release_stage_safe() {
 # Letzte Instanz vor dem Commit: fängt Reste ab, die keine Exclude-Regel kennt.
 swpm_release_guard_staged() {
     local staged blocked
-    staged="$(git diff --cached --name-only)"
+    staged="$(git diff --cached --name-only --no-renames)"
     [ -n "$staged" ] || return 0
 
-    blocked="$(printf '%s\n' "$staged" | grep -Ei \
-        '(^|/)CLAUDE.*\.md$|(^|/)\.cursor/|(^|/)\.audit/|(^|/)\.env$|(^|/)\.hermes-|\.(zip|tar|tar\.gz|tgz)$|-once\.php$|(^|/)swpm-(install|uninstall|force-remove)' \
+    blocked="$(printf '%s\n' "$staged" | grep -Ev '^swpm-family[.](example|schema)[.]json$' | grep -Ei \
+        '^swpm-family([.].*)?[.]json$|(^|/)CLAUDE.*\.md$|(^|/)\.cursor/|(^|/)\.audit/|(^|/)\.env$|(^|/)\.hermes-|\.(zip|tar|tar\.gz|tgz)$|-once\.php$|(^|/)swpm-(install|uninstall|force-remove)' \
         || true)"
     [ -n "$blocked" ] || return 0
 

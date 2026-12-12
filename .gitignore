@@ -45,8 +45,10 @@ tools/.hermes-*
 
 # Produktlinie: lokale Staging-/Manifest-Dateien (nicht committen)
 _family-stage/
-/swpm-family.shrinkr.json
-/swpm-family.local.json
+/swpm-family.json
+/swpm-family.*.json
+!/swpm-family.example.json
+!/swpm-family.schema.json
 tools/.woltlab-setup-done
 
 # Copywriting tool (Python venv + cache)

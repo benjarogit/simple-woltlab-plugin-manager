@@ -56,6 +56,11 @@ if ! python3 "$SCRIPT_DIR/test_check_page_option_gates.py"; then
     fail=1
 fi
 
+echo "== bash: release staging =="
+if ! bash "$SCRIPT_DIR/test_release_staging.sh"; then
+    fail=1
+fi
+
 if (( fail )); then
     echo "tools/tests: FAILED"
     exit 1

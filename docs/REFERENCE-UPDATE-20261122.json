@@ -90,6 +90,6 @@
   },
   "new_stable_core_archive_downloaded": false,
   "development_line_sync_mode": "--refs-only 6.3",
-  "benjaro_installed_core_modified": false,
+  "local_installed_core_modified": false,
   "selection": "Choose package-compatible line explicitly; local lock paths are generated per checkout and not portable configuration."
 }

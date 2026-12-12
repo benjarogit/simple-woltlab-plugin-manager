@@ -12,8 +12,6 @@ Im Ordner `tools/` stecken die Skripte für den Alltag: Plugin bauen, prüfen, T
 
 **Plattformen:** Linux, macOS, Windows (WSL2 oder Git Bash). Unter Windows aus cmd/Explorer: `tools.cmd`. Details: [docs/CROSS-PLATFORM.de.md](docs/CROSS-PLATFORM.de.md).
 
-**Hinweis:** Das [eigenständige Recovery-Werkzeug](https://github.com/benjarogit/sc-woltlab-plugin-recovery) liegt lokal als Nachbarcheckout `../sc-woltlab-plugin-recovery/` relativ zum SWPM-Root. Es ist kein Bestandteil des normalen Build-/Validate-Menüs.
-
 ---
 
 ## Hauptmenü (tools.sh)

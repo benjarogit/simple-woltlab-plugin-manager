@@ -34,7 +34,7 @@ fi
 BASENAME="$(basename "$PACKAGE")"
 
 if ! docker ps --format '{{.Names}}' | grep -qx "$DOCKER_CONTAINER"; then
-    echo "Container '$DOCKER_CONTAINER' läuft nicht. Stack starten: ../lokal-webserver/tools.sh" >&2
+    echo "Container '$DOCKER_CONTAINER' läuft nicht. Bitte den Container starten oder WOLTLAB_DOCKER_CONTAINER prüfen." >&2
     exit 1
 fi
 

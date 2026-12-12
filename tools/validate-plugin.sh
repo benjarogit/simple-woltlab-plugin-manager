@@ -525,7 +525,7 @@ if [ -n "$EXTRACTED_DIR" ]; then
     echo ""
 
     # Funktions-Check: RPC-Endpoint-Registrierung (ControllerCollecting)
-    # Befund Shr1nkr 2026-07-02: Controller-Klassen ohne Bootstrap-Registrierung
+    # Controller-Klassen ohne Bootstrap-Registrierung
     # → jede Grid-Aktion endet mit 404 unknown_endpoint.
     echo -e "${YELLOW}🔌 Funktions-Check: RPC-Endpoint-Registrierung...${NC}"
     log "INFO" "Prüfe Endpoint-Controller gegen Bootstrap-Registrierung"
@@ -554,7 +554,7 @@ if [ -n "$EXTRACTED_DIR" ]; then
     echo ""
 
     # Asset-Check: CSS url(...)-Referenzen auf fehlende Dateien
-    # Befund Shr1nkr 2026-07-02: @font-face auf nicht mitgelieferte TTF → 500er.
+    # @font-face auf nicht mitgelieferte TTF → 500er.
     echo -e "${YELLOW}🎨 Asset-Check: CSS-Referenzen (url(...))...${NC}"
     log "INFO" "Prüfe CSS-url()-Referenzen auf fehlende Dateien"
     CSS_ASSET_ISSUES=0
@@ -581,7 +581,7 @@ if [ -n "$EXTRACTED_DIR" ]; then
     echo ""
 
     # Template-Check: Hinweis-Boxen (woltlab-core-notice-Typen, Legacy <p class="info">)
-    # Befund Shr1nkr 2026-07-02: type="danger" ist ungültig (nur error|info|success|warning).
+    # type="danger" ist ungültig (nur error|info|success|warning).
     echo -e "${YELLOW}📋 Template-Check: Hinweis-Boxen (notices)...${NC}"
     log "INFO" "Prüfe Templates auf ungültige/veraltete Notices"
     NOTICE_ISSUES=0
@@ -608,7 +608,7 @@ if [ -n "$EXTRACTED_DIR" ]; then
     echo ""
 
     # Template-Check: Unbekannte Modifier (kompilieren erst zur Laufzeit mit Fatal Error)
-    # Befund Shr1nkr 2026-07-02: {$var|formatNumeric} existiert nicht — richtig ist {#$var}.
+    # {$var|formatNumeric} existiert nicht — richtig ist {#$var}.
     echo -e "${YELLOW}📋 Template-Check: Template-Modifier...${NC}"
     log "INFO" "Prüfe Templates auf unbekannte Modifier"
     MODIFIER_ISSUES=0
@@ -688,7 +688,7 @@ if [ -n "$EXTRACTED_DIR" ]; then
     echo ""
 
     # Store-Check: Überflüssige Dateien im Paket (Richtlinie: keine Dev-Artefakte)
-    # Befund Shr1nkr 2026-07-02: language/ enthielt .py/.md-Dev-Dateien im Release-Tar.
+    # language/ enthielt .py/.md-Dev-Dateien im Release-Tar.
     echo -e "${YELLOW}📦 Store-Check: Überflüssige Dateien...${NC}"
     log "INFO" "Prüfe auf Dev-Artefakte, die mit ins Paket wandern"
     SUPERFLUOUS_ISSUES=0

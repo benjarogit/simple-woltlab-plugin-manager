@@ -4,12 +4,12 @@ How to test built plugins in your **local** WoltLab installation via the ACP (Ad
 
 !!! note "Optional — only with a local test instance"
 
-    This guide applies when you use Docker (or a similar local suite). **Build and validate do not need ACP.** You can set the container name and ACP URL in `tools/.env` (`WOLTLAB_DOCKER_CONTAINER`, `WOLTLAB_ACP_INSTALL_URL`).
+    This guide applies when you use Docker (or a similar local suite). **Build and validate do not need ACP.** Export `WOLTLAB_DOCKER_CONTAINER` and `WOLTLAB_ACP_INSTALL_URL` in your shell before running the helper. Replace the example host below with your installation’s host.
 
 ## ACP URL
 
 ```
-https://wsc.local/acp/index.php?package-start-install/&action=install
+https://suite.example.test/acp/index.php?package-start-install/&action=install
 ```
 
 Alternatively: **Configuration → Packages → Install package**
