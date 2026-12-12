@@ -136,6 +136,8 @@ Im Ordner `tools/` stecken die Skripte für den Alltag: Plugin bauen, prüfen, T
 ./tools/tests/run-tests.sh
 ```
 
+Die Paketprüfung meldet ungenutzte Dateien namens `fileDelete.xml`, `templateDelete.xml` und `acpTemplateDelete.xml` im Paketstamm. Sie berücksichtigt Installations- und Updateanweisungen. Eine ausdrückliche Pfadangabe ersetzt den Standardnamen für diese Anweisung. Alle Dateien bleiben unverändert.
+
 Prüft `common.sh`-Helfer (Release-Pfade, Allowlist in `check_port_reachable`) und `check-package-pip-archives.py`. Läuft auch in CI über `.github/workflows/tools-tests.yml`.
 
 ### Optionale Checks (TypeScript, PHPStan, ruff)

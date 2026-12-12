@@ -136,6 +136,8 @@ The `tools/` folder holds the day-to-day scripts: build a plugin, validate it, c
 ./tools/tests/run-tests.sh
 ```
 
+The package archive check reports unused `fileDelete.xml`, `templateDelete.xml` and `acpTemplateDelete.xml` files at the package root. It checks both install and update instructions. An explicit path replaces the default for that instruction. The tool leaves files unchanged.
+
 Covers `common.sh` helpers (release paths, `check_port_reachable` allowlist) and `check-package-pip-archives.py`. Also runs in CI via `.github/workflows/tools-tests.yml`.
 
 ### Optional checks (TypeScript, PHPStan, ruff)

@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Paketprüfung #17 – 12. Dezember 2026
+
+Der Archivprüfer übersah zwei leere Standardlöschlisten ohne passende Anweisung. Er prüft jetzt die drei Standardnamen im Paketstamm über Installations- und Updateblöcke hinweg. Ein ausdrücklich angegebener anderer Pfad verbraucht die Standarddatei nicht. Keine automatische Löschung.
+
+Der bisherige Prüfer akzeptierte das betroffene Archiv. Der neue meldete beide Dateien mit Exitcode 2 und akzeptierte danach fünf bereinigte oder unveränderte Archive. tools/tests/run-tests.sh bestand mit 64 Python-Tests und den Shell-Prüfungen. Die Prüfung deckt keine beliebig benannten verwaisten XML-Dateien ab. CI und PR-Review getrennt verfolgen.
+
 ## Getrennte Referenzlinien und eigenständiges Recovery – 22. November 2026
 
 SWPM bleibt allgemeines Werkzeug für Einzelplugins, Apps und beliebige Paketfamilien. Die Zielversion wird ausdrücklich aus Paket-/WCF-Kompatibilität und gegebenenfalls ausgewähltem Familienmanifest bestimmt. Keine stillschweigende neueste Linie, kein Rückgriff auf fremde Core-/Typdefinitionen. Referenzen liegen getrennt unter `.references/X.Y/`; explizite alte Roots bleiben auswählbar. Herkunft, Branch, Commit und Core-Archivhash werden protokolliert. JSON-tsconfig mit direkten Compilerpfaden erforderlich; geerbte Konfigurationen werden mit Fehler abgewiesen. Verwaltete Referenzen erfordern eigenständige Git-Checkouts ohne umgeleitete oder geteilte Metadaten.

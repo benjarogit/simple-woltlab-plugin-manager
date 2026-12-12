@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Die Archivprüfung meldet ungenutzte XML-Löschlisten im Paketstamm und berücksichtigt abweichende Dateinamen bei Updates.
+
 ## Version 1.3.0 – 2026-07-31
 
 ### Plugin-Manager
