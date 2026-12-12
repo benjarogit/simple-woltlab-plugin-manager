@@ -24,6 +24,8 @@ Neue **Build**-Fail-Checks: Zeile in `swpm-check-registry.txt` + Skript unter `t
 
 Der Vorlagencheck hier erkennt ungültige Modifier und prüft die Ausgabe in Script-Blöcken anhand von Regeln. Dynamische CSS-Werte in `style`-Attributen separat gegen die jeweils zulässigen Werte prüfen. WoltLabs HTML-Maskierung schützt die Attributstruktur. Die Gültigkeit eines CSS-Werts ist eine eigene Prüfung.
 
+Die separate Prüfung auf unbekannte Template-Modifier muss regulär enden. Bei einem Abbruch meldet der Validator den Exitcode als Fehler. Eine Teilausgabe genügt nicht für einen erfolgreichen Prüfabschluss.
+
 ## Registry-Themen (Überblick)
 
 Die ausführliche Tabelle steht in der [Tools-Übersicht](TOOLS-OVERVIEW.md). Hier die Deep-Dives und verwandten Guides:

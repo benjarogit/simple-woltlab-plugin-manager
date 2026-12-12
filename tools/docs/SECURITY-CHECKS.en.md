@@ -24,6 +24,8 @@ New **build** fail checks: add a line in `swpm-check-registry.txt` plus a script
 
 This template check looks for unsupported modifiers and checks script output with pattern-based rules. Review dynamic CSS values in `style` attributes against the allowed values for each property. WoltLab HTML escaping protects the attribute structure. CSS value validation is a separate check.
 
+The separate check for unknown template modifiers must finish successfully. If it stops early, the validator reports its exit code as an error. Partial output cannot establish a successful check.
+
 ## Registry topics (overview)
 
 The full table is in the [Tools overview](TOOLS-OVERVIEW.md). Deep-dives and related guides:

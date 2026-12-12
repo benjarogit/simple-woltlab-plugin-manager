@@ -608,23 +608,30 @@ if [ -n "$EXTRACTED_DIR" ]; then
     echo ""
 
     # Template-Check: Unbekannte Modifier (kompilieren erst zur Laufzeit mit Fatal Error)
-    # Befund Shr1nkr 2026-07-02: {$var|formatNumeric} existiert nicht — richtig ist {#$var}.
     echo -e "${YELLOW}📋 Template-Check: Template-Modifier...${NC}"
     log "INFO" "Prüfe Templates auf unbekannte Modifier"
     MODIFIER_ISSUES=0
 
     if command -v python3 &> /dev/null && [ -f "$TOOLS_DIR/check-template-modifiers.py" ]; then
-        while IFS= read -r modifier_line; do
-            [ -z "$modifier_line" ] && continue
-            print_error "Modifier: $(echo "$modifier_line" | cut -d: -f3-) ($(echo "$modifier_line" | cut -d: -f1) Zeile $(echo "$modifier_line" | cut -d: -f2))"
-            log "ERROR" "Modifier: $modifier_line"
+        modifier_status=0
+        modifier_output=$(python3 "$TOOLS_DIR/check-template-modifiers.py" "$EXTRACTED_DIR" 2>/dev/null) || modifier_status=$?
+        if [ "$modifier_status" -ne 0 ]; then
+            print_error "Modifier-Check nicht abgeschlossen (Exit $modifier_status)"
+            log "ERROR" "Modifier-Check nicht abgeschlossen (Exit $modifier_status)"
             ERRORS=$((ERRORS + 1))
-            MODIFIER_ISSUES=$((MODIFIER_ISSUES + 1))
-        done < <(python3 "$TOOLS_DIR/check-template-modifiers.py" "$EXTRACTED_DIR" 2>/dev/null || true)
+        else
+            while IFS= read -r modifier_line; do
+                [ -z "$modifier_line" ] && continue
+                print_error "Modifier: $(echo "$modifier_line" | cut -d: -f3-) ($(echo "$modifier_line" | cut -d: -f1) Zeile $(echo "$modifier_line" | cut -d: -f2))"
+                log "ERROR" "Modifier: $modifier_line"
+                ERRORS=$((ERRORS + 1))
+                MODIFIER_ISSUES=$((MODIFIER_ISSUES + 1))
+            done <<< "$modifier_output"
 
-        if [ $MODIFIER_ISSUES -eq 0 ]; then
-            print_success "Alle Template-Modifier bekannt (Whitelist + Plugins)"
-            log "INFO" "Modifier: Keine Probleme"
+            if [ $MODIFIER_ISSUES -eq 0 ]; then
+                print_success "Alle Template-Modifier bekannt (Whitelist + Plugins)"
+                log "INFO" "Modifier: Keine Probleme"
+            fi
         fi
     else
         print_warning "check-template-modifiers.py nicht verfügbar, überspringe Modifier-Check"

@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Abbruch der Modifier-Prüfung (#20)
+
+Bei Exitcode 2 ohne Ausgabe meldete der Validator Erfolg. Bei einer Teilausgabe fehlte der Hinweis auf den Abbruch. Der Validator prüft nun zuerst den Exitcode und wertet erst bei regulärem Abschluss die Befunde aus. Die Tests decken beide Abbrüche sowie einen leeren Bericht und zwei reguläre Befunde ab.
+
+Die Werkzeugsuite bestand mit 135 Python-Tests und den Bash-Prüfungen. Bash-Syntax erfolgreich. ShellCheck meldete vor und nach der Änderung dieselben elf Hinweise. Im temporären gemeinsamen Werkzeugstand mit #6 auf 1ba582c bestanden sieben Berichtstests, drei Tests für numerische IDs und eine strikte Familienpaketprüfung. Vor einer Übernahme müssen die Einträge in CHANGELOG.md und docs/HANDOFF.md beider Branches erhalten bleiben. Die gemeinsame Prüfung umfasst keine Zusammenführung oder Veröffentlichung.
+
 ## Prüfumfang für Template-Modifier, Script und CSS ausgewiesen
 
 Der Validator nennt den tatsächlichen Umfang des Vorlagenchecks und verweist bei dynamischen `style`-Werten auf eine getrennte Werteprüfung. Fehlende Checker, Werkzeugfehler und nicht lesbare Vorlagen melden keinen erfolgreichen Vorlagencheck. Der numerische `--count` sowie Exitcodes 0 und 1 für lesbare Vorlagen bleiben erhalten. Lesefehler liefert der Checker mit Exitcode 2. Die bestehende Abstufung im Build und die Warnungsregeln der Einzelvalidierung bleiben erhalten.
