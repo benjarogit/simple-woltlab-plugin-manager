@@ -42,6 +42,44 @@ def _write_pkg(dir_path: Path, instructions: str) -> Path:
     return pkg
 
 
+class DeletionListTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        for name in ("fileDelete.xml", "templateDelete.xml", "acpTemplateDelete.xml"):
+            (self.root / name).write_text("<data><delete/></data>", encoding="utf-8")
+
+    def test_unused_lists_are_reported_without_removing_them(self):
+        _write_pkg(self.root, '<instruction type="fileDelete">legacy.xml</instruction>')
+        (self.root / "legacy.xml").write_text("<data/>", encoding="utf-8")
+        errors = mod.check_dir(self.root)
+        self.assertEqual(len(errors), 3)
+        for name in ("fileDelete.xml", "templateDelete.xml", "acpTemplateDelete.xml"):
+            self.assertTrue(any(name in error for error in errors))
+            self.assertTrue((self.root / name).is_file())
+
+    def test_install_and_update_references_are_combined(self):
+        _write_pkg(self.root, """
+            <instruction type="fileDelete" />
+          </instructions>
+          <instructions type="update" fromversion="0.9.0">
+            <instruction type="acpTemplateDelete" />
+            <instruction type="templateDelete">./templateDelete.xml</instruction>
+        """)
+        self.assertEqual(mod.check_dir(self.root), [])
+
+    def test_custom_path_does_not_consume_root_default(self):
+        _write_pkg(self.root, """
+            <instruction type="fileDelete">old/fileDelete.xml</instruction>
+            <instruction type="templateDelete"/>
+            <instruction type="acpTemplateDelete"/>
+        """)
+        errors = mod.check_dir(self.root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("fileDelete.xml", errors[0])
+
+
 class ExpectedArchivesTests(unittest.TestCase):
     def test_empty_body_defaults(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

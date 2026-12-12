@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fail if the installable package ships PIP archives that package.xml does not
-request, or ships known WoltLab-demo leftover templates in templates.tar.
+request, unused standard deletion lists, or known WoltLab-demo leftover templates in templates.tar.
 
 Root cause this catches: reusing a build slot (e.g. basis-plugin/) leaves an old
 templates.tar on disk; build.sh used to ``cp *.tar`` into the final archive even
@@ -89,6 +89,22 @@ def templates_in_archive(templates_tar: Path) -> list[str]:
         return [m.name for m in tf.getmembers() if m.isfile()]
 
 
+def unused_deletion_lists(package_dir: Path, pkg_xml: Path) -> list[str]:
+    """Only flag standard root filenames. Custom PIPs can also name an XML file explicitly."""
+    kinds = ("fileDelete", "templateDelete", "acpTemplateDelete")
+    unused = {f"{kind}.xml" for kind in kinds if (package_dir / f"{kind}.xml").is_file()}
+    if not unused:
+        return []
+    for node in ET.parse(pkg_xml).findall("./{*}instructions/{*}instruction"):
+        name = (node.text or "").strip()
+        kind = node.get("type")
+        if name:
+            unused.discard(Path(name).as_posix())
+        elif kind in kinds:
+            unused.discard(f"{kind}.xml")
+    return sorted(unused)
+
+
 def check_dir(package_dir: Path) -> list[str]:
     errors: list[str] = []
     pkg_xml = package_dir / "package.xml"
@@ -98,6 +114,8 @@ def check_dir(package_dir: Path) -> list[str]:
     pid = package_id(pkg_xml)
     expected = expected_archives(pkg_xml)
     present = list_root_archives(package_dir)
+    for name in unused_deletion_lists(package_dir, pkg_xml):
+        errors.append(f"Ungenutzte Löschliste im Paket-Root: {name} (keine Anweisung in package.xml)")
 
     for name in sorted(present - expected):
         errors.append(
