@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Die Sprachprüfung erkennt eingebettete `{lang}`-Aufrufe auch in mehrzeiligen Sprachwerten und meldet Datei, Zeile und Schlüssel. XML-Kommentare führen nicht mehr zu vermeintlich doppelten Einträgen.
+
 - Beispiele und Editor-Konfiguration funktionieren unabhängig von benachbarten Projekten. Lokale Familienmanifeste und paketbezogene Hilfsskripte bleiben vom Release ausgeschlossen.
 
 ## Version 1.3.0 – 2026-07-31

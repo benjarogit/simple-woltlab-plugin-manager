@@ -2,6 +2,21 @@
 
 Damit Übersetzungen beim Paket-Update und zur Laufzeit greifen. Typische Stolperfallen aus Reviews und WoltLab 6.2.x.
 
+## Texte in Sprachvariablen
+
+Die Beschriftung direkt im Text angeben oder als übersetzte Variable übergeben.
+Ein eingebetteter `{lang}`-Aufruf führt beim Bauen und Validieren zu einem Fehler.
+Das gilt auch für Aufrufe mit Attributen und für mehrzeilige CDATA-Abschnitte,
+sowohl in direkten Kategorien als auch in Kategorien unter `<import>`.
+XML-Kommentare und Löschanweisungen liefern keinen Sprachwert. Die Prüfung
+ignoriert Beispiele in `{literal}…{/literal}` und Vorlagenkommentaren. Aufrufe in
+gewöhnlichen Vorlagendateien bleiben zulässig.
+
+`python3 tools/check-language-integrity.py /pfad/zum/plugin` meldet die Datei,
+die Anfangszeile des Eintrags und den Schlüssel. Das einzelne Prüfskript gibt
+die Befunde auf der Standardausgabe aus. Build und Validierung werten sie als
+Fehler. Fehlerhaftes XML und Dateien mit DOCTYPE gelten als nicht lesbar.
+
 ## Kategorie ↔ Item-Name (Pflicht)
 
 Beim Import prüft WoltLab jedes `<item>` gegen die übergeordnete `<category>` (`LanguageEditor::validateItemName`).

@@ -10,6 +10,7 @@ Validate structural integrity of language/*.xml files:
 2. Duplicate item names within one file — non-deterministic install result.
 3. Template scripting ({if ...}) inside the wcf.global category — the
    wcf.global category does not support template scripting.
+4. Nested {lang} calls within imported item values.
 
 Usage: python3 check-language-integrity.py [plugin_dir]
 Output: one issue per line: <file>:<line>:<message>  (empty = clean)
@@ -18,53 +19,79 @@ from __future__ import annotations
 
 import re
 import sys
-from collections import defaultdict
 from pathlib import Path
+from xml.parsers import expat
 
-ITEM_TAG = re.compile(r'<item\s([^>]*?)>')
-NAME_ATTR = re.compile(r'name="([^"]+)"')
-EXTRA_ATTR = re.compile(r'(\w+)="[^"]*"')
-CATEGORY_TAG = re.compile(r'<category\s+name="([^"]+)"')
+
+LANG_TAG = re.compile(r"\{/?lang(?:\s|\})")
 
 
 def check_file(path: Path) -> list[str]:
+    """Collect diagnostics at the opening item line, even for multiline CDATA."""
     issues: list[str] = []
     seen: dict[str, int] = {}
-    by_key_count: defaultdict[str, int] = defaultdict(int)
-    current_category = ""
+    parser = expat.ParserCreate(namespace_separator="|")
+    category = ""
+    value: list[str] | None = None
+    name = ""
+    line = 0
 
-    for lineno, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
-        cat = CATEGORY_TAG.search(line)
-        if cat:
-            current_category = cat.group(1)
+    def start(tag: str, attrs: dict[str, str]) -> None:
+        nonlocal category, value, name, line
+        tag = tag.rsplit("|", 1)[-1]
+        if tag == "category":
+            category = attrs.get("name", "")
+        if tag != "item":
+            return
 
-        for m in ITEM_TAG.finditer(line):
-            attrs = m.group(1)
-            name_m = NAME_ATTR.search(attrs)
-            name = name_m.group(1) if name_m else "?"
+        line = parser.CurrentLineNumber
+        name = attrs.get("name", "")
+        if not name:
+            issues.append(f"{path}:{line}:Fehlender Name für <item>")
+        for attribute in sorted(attrs.keys() - {"name"}):
+            issues.append(
+                f"{path}:{line}:Ungültiges Attribut '{attribute}' auf <item name=\"{name}\"> "
+                "— language.xsd erlaubt nur 'name'"
+            )
+        if name in seen:
+            issues.append(f"{path}:{line}:Doppelter Key '{name}' (erste Definition Zeile {seen[name]})")
+        else:
+            seen[name] = line
+        # A deletion has no category and no translatable value.
+        value = [] if category else None
 
-            for am in EXTRA_ATTR.finditer(attrs):
-                if am.group(1) != "name":
-                    issues.append(
-                        f"{path}:{lineno}:Ungültiges Attribut '{am.group(1)}' auf <item name=\"{name}\"> "
-                        f"— language.xsd erlaubt nur 'name'; Sie/du gehört als "
-                        "{if LANGUAGE_USE_INFORMAL_VARIANT}…{else}…{/if} in den Wert"
-                    )
+    def text(data: str) -> None:
+        if value is not None:
+            value.append(data)
 
-            if name in seen:
-                by_key_count[name] += 1
-                issues.append(
-                    f"{path}:{lineno}:Doppelter Key '{name}' (erste Definition Zeile {seen[name]}) "
-                    "— beim Import gewinnt still der letzte Wert"
-                )
-            else:
-                seen[name] = lineno
+    def end(tag: str) -> None:
+        nonlocal category, value
+        tag = tag.rsplit("|", 1)[-1]
+        if tag == "category":
+            category = ""
+        if tag == "item" and value is not None:
+            # Match the order in WoltLab's TemplateScriptingCompiler.
+            content = re.sub(r"\{literal\}.*?\{/literal\}", " ", "".join(value), flags=re.S)
+            content = re.sub(r"\{\*.*?\*\}", "", content, flags=re.S)
+            if category == "wcf.global" and re.search(r"\{if\s", content):
+                issues.append(f"{path}:{line}:Template-Scripting in wcf.global ('{name}') — dort nicht unterstützt")
+            if LANG_TAG.search(content):
+                issues.append(f"{path}:{line}:Kein {{lang}} im Sprachwert '{name}'. "
+                              "Text direkt angeben oder als Variable übergeben.")
+            value = None
 
-            if current_category == "wcf.global" and "{if " in line:
-                issues.append(
-                    f"{path}:{lineno}:Template-Scripting in wcf.global ('{name}') — dort nicht unterstützt"
-                )
+    def reject_doctype(*_args) -> None:
+        raise ValueError("DOCTYPE in Sprachdatei nicht unterstützt")
 
+    parser.StartDoctypeDeclHandler = reject_doctype
+    parser.StartElementHandler = start
+    parser.CharacterDataHandler = text
+    parser.EndElementHandler = end
+    try:
+        with path.open("rb") as source:
+            parser.ParseFile(source)
+    except (OSError, expat.ExpatError, ValueError, LookupError) as error:
+        issues.append(f"{path}:{parser.CurrentLineNumber}:Sprach-XML nicht lesbar ({error})")
     return issues
 
 
