@@ -4,6 +4,7 @@
 
 ### Plugin-Manager
 
+- **Language validation / Sprachprüfung** – Large reports now show missing translations and their source locations without interrupting validation. Auch bei umfangreichen Berichten zeigt die Prüfung fehlende Übersetzungen mit Fundstelle und läuft bis zur Zusammenfassung weiter. (#21)
 - **Template-IDs** – Die Prüfung meldet lokalisierte Zahlen in `data-object-id` und `data-link-id`. / The checker flags localized numbers in `data-object-id` and `data-link-id`.
 
 ## Version 1.3.0 – 2026-07-31

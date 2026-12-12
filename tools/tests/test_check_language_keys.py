@@ -60,6 +60,41 @@ new OtherFormFieldValidationError('type', 'probe.form.error.foreign');
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn(f"probe.form.error.capacity  @ {self.root / 'Form.php'}:4", result.stdout)
 
+    def test_large_report_keeps_both_missing_sections_and_cleans_up(self):
+        # Exercise the actual validator branch under pipefail, including cleanup.
+        for locale in ("de", "en"):
+            labels = "".join(f'<item name="probe.unused.{i}">Text</item>' for i in range(12000))
+            (self.root / "language" / f"{locale}.xml").write_text(f"<language>{labels}</language>")
+        validator = (TOOL.parent / "validate-plugin.sh").read_text()
+        start = validator.index('    LANG_KEYS_CHECK=')
+        block = validator[start:validator.index("\nelse\n", start)]
+        script = """
+set -euo pipefail
+TOOLS_DIR=$1
+LANG_SRC=$2
+export TMPDIR="$LANG_SRC"
+YELLOW= NC= ERRORS=0
+print_error() { echo "$*"; }
+log() { :; }
+""" + block + """
+test "$ERRORS" -eq 1
+test ! -e "$LANG_KEY_OUT"
+echo reached-summary
+"""
+        env = os.environ.copy()
+        env.pop("SWPM_FAMILY_MANIFEST", None)
+        env.pop("WOLTLAB_FAMILY_MANIFEST", None)
+        result = subprocess.run(
+            ["bash", "-c", script, "language-report", str(TOOL.parent), str(self.root)],
+            text=True, capture_output=True, env=env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("reached-summary", result.stdout)
+        self.assertIn("not in DE", result.stdout)
+        self.assertIn("not in EN", result.stdout)
+        self.assertEqual(result.stdout.count(f"probe.form.error.capacity  @ {self.root / 'Form.php'}:4"), 2)
+        self.assertNotIn("probe.unused.", result.stdout)
+
     def test_only_required_install_language_resolves_shared_keys(self):
         dependency = self.root / "required"
         dependency.mkdir()

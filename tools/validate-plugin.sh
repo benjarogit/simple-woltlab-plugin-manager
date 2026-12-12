@@ -1047,13 +1047,14 @@ if [ -d "$LANG_BASE/language" ]; then
     LANG_KEYS_CHECK="$TOOLS_DIR/check-language-keys.py"
     if command -v python3 &> /dev/null && [ -f "$LANG_KEYS_CHECK" ] && [ -d "$LANG_SRC/language" ]; then
         echo -e "${YELLOW}  → Sprach-Keys (Plugin-Keys vs. XML, mit Fundstelle)...${NC}"
-        LANG_KEY_OUT="/tmp/validate-lang-keys-$$.txt"
+        LANG_KEY_OUT=$(mktemp "${TMPDIR:-/tmp}/validate-lang-keys.XXXXXXXX")
         if python3 "$LANG_KEYS_CHECK" "$LANG_SRC" >"$LANG_KEY_OUT" 2>&1; then
             print_success "Sprach-Keys: Plugin-Keys DE/EN vs. Code OK"
             log "INFO" "Language keys check OK"
         else
             print_error "Sprach-Key-Abweichungen (nur App-Keys, nicht wcf.*)"
-            sed -n '/^--- Orphaned/,${p}' "$LANG_KEY_OUT" | head -50
+            # Missing translations follow the potentially large informational list.
+            awk '/^--- Orphaned/ { skip = 1; next } /^--- Missing/ { skip = 0 } !skip' "$LANG_KEY_OUT"
             log "ERROR" "Language keys check failed"
             ERRORS=$((ERRORS + 1))
         fi

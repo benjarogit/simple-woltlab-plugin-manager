@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Missing translations / Fehlende Übersetzungen (#21)
+
+The validator skips the informational list of unused phrases when reporting missing translations. The regression with 12,000 unused phrases previously stopped with status 141. Both language sections and the source locations now reach the output. The validation still counts the error and removes its temporary file.
+
+Bei fehlenden Übersetzungen lässt die Validierung die Liste ungenutzter Sprachvariablen in der Fehlerausgabe aus. Die Regression mit 12.000 ungenutzten Sprachvariablen brach zuvor mit Status 141 ab. Jetzt erscheinen beide Sprachabschnitte und die Fundstellen. Die Prüfung zählt den Fehler weiterhin und entfernt ihre temporäre Datei.
+
 ## Numeric template IDs / Numerische IDs in Templates (#19)
 
 The template modifier check flags localized numbers in data-object-id and data-link-id. Use an integer such as `{@$id|intval}` for numeric IDs. Keep `{#$count}` for displayed counts. This check covers direct numeric output in HTML attributes. It does not evaluate generated JavaScript or resolve variables.
