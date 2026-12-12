@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prüft Templates auf ungültige/veraltete Hinweis-Boxen.
 
-Hintergrund (Shr1nkr-Befund 2026-07-02):
+Beispiele für fehlerhafte Templates
 - <woltlab-core-notice type="danger"> — gültig sind nur error|info|success|warning
   (WoltlabCoreNoticeElementType); ungültige Typen rendern ohne Farbe/Icon.
 - Legacy-Markup <p class="info">…</p> statt <woltlab-core-notice> — funktioniert,

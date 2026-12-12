@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Prüft url(...)-Referenzen in ausgelieferten CSS-Dateien auf fehlende Dateien.
 
-Hintergrund (Shr1nkr-Befund 2026-07-02): style/themes/halloween.css referenzierte
-eine nicht mitgelieferte Font-Datei (@font-face → Creepster-Regular.ttf); die
-Seite lieferte dadurch je nach Serverkonfiguration einen 500-Fehler.
+Auch lokal referenzierte Schriftarten aus @font-face müssen im Paket enthalten sein.
 
 Ausgabe: <css-datei>:<zeile>:<fehlender-pfad>
 Exit-Code 0, Funde über stdout.

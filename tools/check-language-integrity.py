@@ -11,9 +11,6 @@ Validate structural integrity of language/*.xml files:
 3. Template scripting ({if ...}) inside the wcf.global category — the
    wcf.global category does not support template scripting.
 
-Befund Shr1nkr 2026-07-02: 165 variant="informal"-Items + 176 doppelte Keys
-in de.xml — XSD-invalide, beim Import gewann still der letzte Wert.
-
 Usage: python3 check-language-integrity.py [plugin_dir]
 Output: one issue per line: <file>:<line>:<message>  (empty = clean)
 """

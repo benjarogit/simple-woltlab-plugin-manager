@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prüft Templates auf unbekannte Template-Modifier.
 
-Hintergrund (Shr1nkr-Befunde 2026-07-02, 2026-07-08):
+Beispiele für fehlerhafte Templates
 - {$var|formatNumeric} kompiliert nicht — WoltLab kennt nur die PHP-Funktions-
   Whitelist (TemplateScriptingCompiler::$allowedModifierFunctions) plus
   Modifier-Plugins (z. B. |time, |truncate). Zahlformatierung ist {#$var}.

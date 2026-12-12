@@ -10,11 +10,6 @@
       "readonly": true
     },
     {
-      "name": "🌐 WoltLab (lokal)",
-      "path": "../lokal-webserver/woltlab",
-      "readonly": true
-    },
-    {
       "name": "📚 WoltLab Docs",
       "path": "woltlab-docs",
       "readonly": true
@@ -72,9 +67,6 @@
     },
     "php.validate.enable": false,
     "intelephense.environment.phpVersion": "8.3.23",
-    "intelephense.environment.includePaths": [
-      "/home/benny/Dokumente/woltlab/lokal-webserver/woltlab"
-    ],
     "intelephense.files.maxSize": 5000000,
     "intelephense.diagnostics.enable": true,
     "intelephense.diagnostics.run": "onSave",

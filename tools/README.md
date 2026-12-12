@@ -12,8 +12,6 @@ The `tools/` folder holds the day-to-day scripts: build a plugin, validate it, c
 
 **Platforms:** Linux, macOS, Windows (WSL2 or Git Bash). From cmd/Explorer on Windows: `tools.cmd`. Details: [docs/CROSS-PLATFORM.en.md](docs/CROSS-PLATFORM.en.md).
 
-**Note:** The [independent Recovery tool](https://github.com/benjarogit/sc-woltlab-plugin-recovery) has its own sibling checkout, `../sc-woltlab-plugin-recovery/` relative to the SWPM root. It is not part of the normal build/validate menu.
-
 ---
 
 ## Main menu (tools.sh)
