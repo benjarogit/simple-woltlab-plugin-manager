@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht
+
+### Plugin-Manager
+
+- **Template-IDs** – Die Prüfung meldet lokalisierte Zahlen in `data-object-id` und `data-link-id`. / The checker flags localized numbers in `data-object-id` and `data-link-id`.
+
 ## Version 1.3.0 – 2026-07-31
 
 ### Plugin-Manager

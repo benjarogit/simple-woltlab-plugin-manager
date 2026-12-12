@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prüft Templates auf unbekannte Template-Modifier.
 
-Hintergrund (Shr1nkr-Befunde 2026-07-02, 2026-07-08):
+Hintergrund:
 - {$var|formatNumeric} kompiliert nicht — WoltLab kennt nur die PHP-Funktions-
   Whitelist (TemplateScriptingCompiler::$allowedModifierFunctions) plus
   Modifier-Plugins (z. B. |time, |truncate). Zahlformatierung ist {#$var}.
@@ -20,6 +20,7 @@ Exit-Code 0, Funde über stdout.
 
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 # TemplateScriptingCompiler::$allowedModifierFunctions (WoltLab 6.2)
@@ -52,6 +53,39 @@ OUTPUT_TAG = re.compile(r"\{[@#]?\$[^{}]*\}")
 MODIFIER = re.compile(r"\|\s*([a-zA-Z_][a-zA-Z0-9_]*)")
 
 
+class NumericIdParser(HTMLParser):
+    """Only inspect actual attributes, not visible numbers or script contents."""
+
+    def __init__(self, path: Path):
+        super().__init__()
+        self.path = path
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name not in ("data-object-id", "data-link-id") or not value:
+                continue
+            if not re.fullmatch(r"\s*\{#\$[^{}]+\}\s*", value):
+                continue
+            raw = self.get_starttag_text()
+            match = re.search(r"\s" + name + r"\s*=\s*['\"]?\s*\{#\$", raw, re.I)
+            line = self.getpos()[0] + (raw.count("\n", 0, match.start() + 1) if match else 0)
+            print(f"{self.path}:{line}:{name} enthält eine lokalisierte Zahl. "
+                  "Ganze ID ohne Tausendertrennzeichen ausgeben, z. B. {@$id|intval}.")
+
+
+def check_numeric_ids(path: Path, source: str) -> None:
+    if "{#$" not in source:
+        return
+    # Keep line positions and hide control tags whose -> would close the HTML tag.
+    masked = re.sub(
+        r"\{\*.*?\*\}|\{literal\}.*?\{/literal\}|\{/?(?:if|elseif|else)\b[^{}]*\}",
+        lambda match: re.sub(r"[^\n]", " ", match[0]), source, flags=re.S,
+    )
+    parser = NumericIdParser(path)
+    parser.feed(masked)
+    parser.close()
+
+
 def plugin_modifiers(root: Path) -> set[str]:
     """Eigene Modifier-Plugins des Plugins (Dateiname → Modifier-Name)."""
     found = set()
@@ -68,9 +102,9 @@ def main() -> int:
     for tpl in root.glob("**/*.tpl"):
         if "node_modules" in tpl.parts:
             continue
-        for lineno, line in enumerate(
-            tpl.read_text(encoding="utf-8", errors="replace").splitlines(), start=1
-        ):
+        source = tpl.read_text(encoding="utf-8", errors="replace")
+        check_numeric_ids(tpl, source)
+        for lineno, line in enumerate(source.splitlines(), start=1):
             for tag in OUTPUT_TAG.finditer(line):
                 # Pipes in String-Literalen ('…|…' / "…|…") nicht als Modifier werten
                 stripped = re.sub(r"'[^']*'|\"[^\"]*\"", "", tag.group(0))

@@ -3,8 +3,12 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TOOLS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 fail=0
+
+echo "== python: numeric template IDs =="
+if ! python3 "$SCRIPT_DIR/test_template_numeric_ids.py"; then
+    fail=1
+fi
 
 echo "== bash: common helpers =="
 if ! bash "$SCRIPT_DIR/test_common_helpers.sh"; then

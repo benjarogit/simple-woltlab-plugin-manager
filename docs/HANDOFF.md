@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Numeric template IDs / Numerische IDs in Templates (#19)
+
+The template modifier check flags localized numbers in data-object-id and data-link-id. Use an integer such as `{@$id|intval}` for numeric IDs. Keep `{#$count}` for displayed counts. This check covers direct numeric output in HTML attributes. It does not evaluate generated JavaScript or resolve variables.
+
+Die Prüfung der Template-Modifier meldet lokalisierte Zahlen in data-object-id und data-link-id. Für numerische IDs eignet sich eine ganze Zahl wie `{@$id|intval}`. Sichtbare Anzahlen dürfen weiterhin `{#$count}` verwenden. Die Prüfung erfasst direkte numerische Ausgaben in HTML-Attributen. Sie wertet weder generiertes JavaScript aus noch löst sie Variablen auf.
+
 ## ACP-Assetprüfung für gestufte Familienquellen eingegrenzt und bestätigt
 
 Der isolierte Familien-Build mit `81d605b` brach ab, weil die ACP-Assetprüfung bei Familienpfaden `package.xml` im äußeren Buildverzeichnis suchte. Die Korrektur nutzt ein vorhandenes `temp_edit/package.xml` und überspringt den aufgelösten Eintrag des gerade gebauten Pakets. Assets aus Familiennachbarn werden weiterhin nur über deklarierte Pflichtabhängigkeiten berücksichtigt.
