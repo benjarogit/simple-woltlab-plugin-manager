@@ -1,5 +1,58 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## ACP-Assetprüfung für gestufte Familienquellen eingegrenzt und bestätigt
+
+Der isolierte Familien-Build mit `81d605b` brach ab, weil die ACP-Assetprüfung bei Familienpfaden `package.xml` im äußeren Buildverzeichnis suchte. Die Korrektur nutzt ein vorhandenes `temp_edit/package.xml` und überspringt den aufgelösten Eintrag des gerade gebauten Pakets. Assets aus Familiennachbarn werden weiterhin nur über deklarierte Pflichtabhängigkeiten berücksichtigt.
+
+Fünf ACP-Assettests des isolierten Kandidaten bestanden. Der neue Fall prüft den gestuften Pfad des Prüfpakets und seiner Pflichtabhängigkeit sowie eine fehlende Datei. Anschließend bestanden derselbe Familien-Build und die strikte SWPM-Validierung ohne Befunde. Der private Nachweis `goal-family-current-committed-payload-20261211.json` hat die SHA-256 `f714fb33e3f72cb940c2493198940f62e4088f24cd6497d7c049289797d782f2`. Unabhängig davon bleiben die weiteren lokalen Änderungen an AMD- und Build-Prüfungen im Arbeitsbaum. GitHub-CI und Review des neuen Commits sind getrennte Nachweise. [SWPM PR #6](https://github.com/benjarogit/simple-woltlab-plugin-manager/pull/6)
+
+## TypeScript-Referenz der WoltLab-6.3-Linie aktualisiert
+
+Die bestehende Synchronisierung für 6.3 aktualisierte WoltLabs `d.ts` von `8e95179` auf `763235f`. Der vorige Commit bleibt über eine lokale Git-Referenz erreichbar. Die vorherige Lockdatei wurde bytegleich im Referenzverlauf gesichert. Der anschließende lesende Abgleich bestätigte alle sechs Git-Referenzen der Linie 6.3. Für 6.2 waren bereits alle sechs Git-Referenzen aktuell. Die 6.2-Lockdatei behielt ihre Prüfsumme. Installierte Suites und Core-ZIPs waren außerhalb des Abgleichs.
+
+Die 42 Tests zur Referenzauswahl und Synchronisierung bestanden. Lokale Nachweise liegen im gemeinsamen Workspace unter `development-harness/.state/live/swpm-d-ts-refresh-run1/`. [Offizielle TypeScript-Referenz](https://github.com/WoltLab/d.ts/commit/763235f8c384652c91095d706aebd99039f6e06f)
+
+## Strict prüft AMD-Exporte aus erforderlichen Familienpaketen
+
+Der AMD-Prüfer folgt dem expliziten Familienmanifest über direkte und transitive Pflichtabhängigkeiten. Deren Module werden nur über einen Installations-Datei-PIP mit Ziel WCF berücksichtigt. Optionale Geschwister können fehlende Module nicht ersetzen. Bei explizitem `files_wcf/` wird eine dadurch verdrängte Root-Datei nicht als Anbieter erkannt. Der Validator führt den Prüfer auch ohne Sprachverzeichnis aus und wertet Fehler auf stderr sowie einen stillen Fehlercode aus.
+
+Die Werkzeugtestsuite bestand mit 119 Tests aus dem selektiven Git-Index. Darunter sind 32 Fälle für AMD-Auflösung, Exportform und Validator-Aufruf. Bash-Syntax war gültig. ShellCheck meldete dieselben Befunde vor und nach der Änderung. Die beiden privaten Updatearchive bestanden Build und Strict ohne Warnungen. Ihre 31 und 58 Nutzdateien waren bytegleich zu den zuvor gebauten Archiven. Die eigentliche Paketaktualisierung im ACP bleibt separat. Belege liegen unter `development-harness/.state/live/swpm-required-amd-run3/`. [Issue #8](https://github.com/benjarogit/simple-woltlab-plugin-manager/issues/8)
+
+## Gemischtes WCF-Dateilayout schlägt vor dem Packen fehl
+
+Die gemeinsame PIP-Quellprüfung von Build und Validator meldet jetzt Root-Dateien in `js/`, `lib/bootstrap/` und `acp/uninstall/`, wenn `files_wcf/` das Packlayout vorgibt. Das bisher unterstützte Root-Layout und das explizite Layout bleiben verfügbar. Der Fehler nennt die ausgelassenen Verzeichnisse. Im JSON-Bericht stehen sie unter `shadowed_wcf_sources`.
+
+Vier Regressionstests und die vollständige Werkzeugtestsuite waren erfolgreich. Zwei neutrale Pakete enthielten im tatsächlichen `files_wcf.tar` beide erwarteten Dateien bytegleich. Build und Validator wiesen das gemischte Layout ab. Der fehlgeschlagene Build erzeugte kein Paket. Die Prüfung deckt Quelllayout und Archivinhalt ab. Eine native Installation war für diese Werkzeugprüfung außerhalb des Umfangs. [Issue #7](https://github.com/benjarogit/simple-woltlab-plugin-manager/issues/7)
+
+## WoltLab-Referenzen vom 3. Dezember 2026
+
+Die bestehende Synchronisierung für 6.3 aktualisierte WCF von `d41bb58` auf `2a278cf`. Sie archivierte den bisherigen Lock bytegleich. Die nachgelagerte Prüfung meldete alle sechs Referenzen als aktuell. Der 6.2-Lock behielt seine Prüfsumme. Die Testinstallationen wurden dabei nicht verändert.
+
+Lokaler Nachweis im privaten Prüfprotokoll zu Lauf 3.
+
+## Sprachschlüssel aus erforderlichen Paketen
+
+Die explizite Sprachprüfung erkennt literale Sprachschlüssel aus WoltLabs `FormFieldValidationError`, auch in mehrzeiligen Aufrufen. Sind die Paketquellen in einem expliziten Familienmanifest beschrieben, lesen die explizite und die PIP-Sprachprüfung auch die im Installations-PIP registrierten Sprachdateien der erforderlichen Pakete. Die Prüfung folgt dabei nur Pflichtabhängigkeiten und hält deutsche und englische Übersetzungen getrennt. Optionale Pakete liefern keine garantierten Sprachschlüssel.
+
+Die Tests decken unter anderem fehlende englische Übersetzungen, optionale Geschwister, transitive Anforderungen und nicht deklarierte Sprachdateien ab. Einzelpakete können weiterhin ohne Familienmanifest geprüft werden.
+
+## Offizielle Git-Referenzen der Linie 6.3 aktualisiert
+
+Der vorhandene SWPM-Abgleich aktualisierte den WCF-Git-Checkout von `d7079cb64b56512154a8b3daa7ad47c357b77d41` auf `d41bb58ec076c804cfa8f8f551bf271ca72e5cd6`. Die vorherige Lockdatei ist bytegleich im Referenzverlauf gespeichert. Der alte Commit ist als Vorfahr und über eine eigene lokale Git-Referenz erreichbar. Die fünf übrigen Pins und die 6.2-Lockdatei blieben unverändert.
+
+Der lesende Nachvergleich bestätigte alle sechs Pins. Die vorhandenen 42 Tests zu Referenzauswahl und Synchronisierung bestanden. Der Abgleich betrifft Entwicklung und Paketvalidierung mit Git-Referenzen. Die installierten Test-Suites und Core-ZIPs behalten ihren jeweiligen Stand. Belege liegen im privaten Prüfprotokoll zu Lauf 2. [Offizieller WoltLab-Commit](https://github.com/WoltLab/WCF/commit/d41bb58ec076c804cfa8f8f551bf271ca72e5cd6)
+
+
+## Offizielle WoltLab-6.3-Referenz aktualisiert – 2. Dezember 2026
+
+Der explizite SWPM-Referenzabgleich aktualisierte den WCF-Git-Checkout unter `.references/6.3/` von `a50fea7c90e8536f7d11da5806e3a524e0adce3a` auf `d7079cb64b56512154a8b3daa7ad47c357b77d41`. Der Ausgangscommit ist als lokale Git-Referenz gesichert. Die vorherige 6.3-Lockdatei liegt bytegleich im Referenzverlauf. Die übrigen fünf Referenzen waren aktuell. Die 6.2-Lockdatei war vor und nach dem Abgleich bytegleich.
+
+Der anschließende lesende Abgleich bestätigte alle sechs Pins. Die vorhandenen 42 Tests zu Referenzauswahl und Synchronisierung bestanden. Dieser Abgleich betrifft Git-Referenzquellen für SWPM. Installierte Suites und Suite-Archive waren außerhalb des Laufs. Private Nachweise liegen im privaten Prüfprotokoll zu Lauf 1. [Offizieller WoltLab-Commit](https://github.com/WoltLab/WCF/commit/d7079cb64b56512154a8b3daa7ad47c357b77d41)
+
+## Offizielle WoltLab-6.3-Git-Referenz aktualisiert – 30. November 2026
+
+Der lesende Abgleich meldete ausschließlich den WCF-Git-Checkout der expliziten Linie 6.3 als veraltet. Der vorhandene SWPM-Abgleich synchronisierte ihn von `35378dd8…` auf `b84bbc32…`. Der Ausgangscommit ist als lokale Git-Referenz bewahrt und die vorherige Lockdatei ist gesichert. Die fünf anderen Git-Referenzen bestehen den Abgleich weiterhin. Der Schritt betraf die Git-Referenzen für die Entwicklung.
+
 ## Getrennte Referenzlinien und eigenständiges Recovery – 22. November 2026
 
 SWPM bleibt allgemeines Werkzeug für Einzelplugins, Apps und beliebige Paketfamilien. Die Zielversion wird ausdrücklich aus Paket-/WCF-Kompatibilität und gegebenenfalls ausgewähltem Familienmanifest bestimmt. Keine stillschweigende neueste Linie, kein Rückgriff auf fremde Core-/Typdefinitionen. Referenzen liegen getrennt unter `.references/X.Y/`; explizite alte Roots bleiben auswählbar. Herkunft, Branch, Commit und Core-Archivhash werden protokolliert. JSON-tsconfig mit direkten Compilerpfaden erforderlich; geerbte Konfigurationen werden mit Fehler abgewiesen. Verwaltete Referenzen erfordern eigenständige Git-Checkouts ohne umgeleitete oder geteilte Metadaten.

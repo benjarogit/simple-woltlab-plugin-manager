@@ -929,6 +929,35 @@ fi
 
 echo ""
 
+AMD_BASE="${VALIDATE_SOURCE_DIR:-.}"
+# JS AMD named exports for ACP require().setup()
+if command -v python3 &> /dev/null && [ -f "$TOOLS_DIR/check-js-amd-exports.py" ]; then
+    JS_AMD_ISSUES=0
+    JS_AMD_STATUS=0
+    JS_AMD_OUTPUT=$(python3 "$TOOLS_DIR/check-js-amd-exports.py" "$AMD_BASE" 2>&1) || JS_AMD_STATUS=$?
+    while IFS= read -r js_line; do
+        [ -z "$js_line" ] && continue
+        print_error "JavaScript AMD: $js_line"
+        log "ERROR" "JS AMD export: $js_line"
+        ERRORS=$((ERRORS + 1))
+        JS_AMD_ISSUES=$((JS_AMD_ISSUES + 1))
+    done <<< "$JS_AMD_OUTPUT"
+    if [ "$JS_AMD_STATUS" -ne 0 ] && [ "$JS_AMD_ISSUES" -eq 0 ]; then
+        print_error "JavaScript AMD: Prüfer ohne Diagnose abgebrochen (Exit $JS_AMD_STATUS)"
+        log "ERROR" "JS AMD export checker exited $JS_AMD_STATUS without a diagnostic"
+        ERRORS=$((ERRORS + 1))
+        JS_AMD_ISSUES=$((JS_AMD_ISSUES + 1))
+    fi
+    if [ $JS_AMD_ISSUES -eq 0 ]; then
+        print_success "JavaScript: AMD Named Exports OK"
+        log "INFO" "JS AMD export check OK"
+    fi
+else
+    print_warning "check-js-amd-exports.py nicht verfügbar, überspringe JS-Export-Check"
+    log "WARNING" "check-js-amd-exports.py nicht verfügbar"
+    WARNINGS=$((WARNINGS + 1))
+fi
+
 # 5. Prüfe Übersetzungen (Plugin Store Pflicht: DE + EN)
 echo -e "${YELLOW}🔍 Prüfe Übersetzungen (DE/EN Pflicht für Plugin Store)...${NC}"
 log "INFO" "Prüfe Übersetzungen"
@@ -943,6 +972,7 @@ if [ ! -d "language" ]; then
     fi
 fi
 
+LANG_SRC="${VALIDATE_SOURCE_DIR:-$PLUGIN_DIR}"
 if [ -d "$LANG_BASE/language" ]; then
     DE_FOUND=false
     EN_FOUND=false
@@ -991,26 +1021,6 @@ if [ -d "$LANG_BASE/language" ]; then
         WARNINGS=$((WARNINGS + 1))
     fi
 
-    # JS AMD named exports for ACP require().setup()
-    if command -v python3 &> /dev/null && [ -f "$TOOLS_DIR/check-js-amd-exports.py" ]; then
-        JS_AMD_ISSUES=0
-        while IFS= read -r js_line; do
-            [ -z "$js_line" ] && continue
-            print_error "JavaScript AMD: $js_line"
-            log "ERROR" "JS AMD export: $js_line"
-            ERRORS=$((ERRORS + 1))
-            JS_AMD_ISSUES=$((JS_AMD_ISSUES + 1))
-        done < <(python3 "$TOOLS_DIR/check-js-amd-exports.py" "$LANG_BASE" 2>/dev/null || true)
-        if [ $JS_AMD_ISSUES -eq 0 ]; then
-            print_success "JavaScript: AMD Named Exports OK"
-            log "INFO" "JS AMD export check OK"
-        fi
-    else
-        print_warning "check-js-amd-exports.py nicht verfügbar, überspringe JS-Export-Check"
-        log "WARNING" "check-js-amd-exports.py nicht verfügbar"
-        WARNINGS=$((WARNINGS + 1))
-    fi
-
     # Struktur-Integrität: ungültige Attribute (variant), doppelte Keys, {if} in wcf.global
     # variant="informal" existiert in WoltLab nicht (XSD-invalide);
     # doppelte Keys werden beim Import still überschrieben (letzter gewinnt).
@@ -1035,7 +1045,6 @@ if [ -d "$LANG_BASE/language" ]; then
     fi
 
     LANG_KEYS_CHECK="$TOOLS_DIR/check-language-keys.py"
-    LANG_SRC="${VALIDATE_SOURCE_DIR:-$PLUGIN_DIR}"
     if command -v python3 &> /dev/null && [ -f "$LANG_KEYS_CHECK" ] && [ -d "$LANG_SRC/language" ]; then
         echo -e "${YELLOW}  → Sprach-Keys (Plugin-Keys vs. XML, mit Fundstelle)...${NC}"
         LANG_KEY_OUT="/tmp/validate-lang-keys-$$.txt"
@@ -1051,27 +1060,29 @@ if [ -d "$LANG_BASE/language" ]; then
         rm -f "$LANG_KEY_OUT"
     fi
 
-    # Implizite Keys aus option/userGroupOption/acpMenu (Warnung — Registry language-pip-keys)
-    LANG_PIP_KEYS_CHECK="$TOOLS_DIR/check-language-pip-keys.py"
-    if command -v python3 &> /dev/null && [ -f "$LANG_PIP_KEYS_CHECK" ] && [ -d "$LANG_SRC/language" ]; then
-        echo -e "${YELLOW}  → Implizite PIP-Sprachkeys (Optionen/Gruppenrechte/ACP-Menü)...${NC}"
-        LANG_PIP_OUT="/tmp/validate-lang-pip-keys-$$.txt"
-        if python3 "$LANG_PIP_KEYS_CHECK" "$LANG_SRC" >"$LANG_PIP_OUT" 2>&1; then
-            print_success "Implizite PIP-Sprachkeys OK"
-            log "INFO" "Language PIP keys check OK"
-        else
-            print_warning "Fehlende implizite PIP-Sprachkeys (ACP zeigt sonst rohe Keys)"
-            head -30 "$LANG_PIP_OUT"
-            log "WARNING" "Language PIP keys missing"
-            WARNINGS=$((WARNINGS + 1))
-        fi
-        rm -f "$LANG_PIP_OUT"
-    fi
 else
     print_warning "Kein language/ Verzeichnis - Plugin Store verlangt Übersetzungen!"
     echo -e "   ${YELLOW}Erstelle${NC} language/de.xml und language/en.xml"
     log "WARNING" "Kein language/ Verzeichnis gefunden"
     WARNINGS=$((WARNINGS + 1))
+fi
+
+# Eine Pflichtabhängigkeit kann auch bei sprachlosen Erweiterungen Schlüssel liefern.
+LANG_PIP_KEYS_CHECK="$TOOLS_DIR/check-language-pip-keys.py"
+if command -v python3 &> /dev/null && [ -f "$LANG_PIP_KEYS_CHECK" ] \
+    && { [ -d "$LANG_SRC/language" ] || [ -n "${SWPM_FAMILY_MANIFEST:-${WOLTLAB_FAMILY_MANIFEST:-}}" ]; }; then
+    echo -e "${YELLOW}  → PIP-Sprachkeys und Zuständigkeit in Paketfamilien...${NC}"
+    LANG_PIP_OUT="/tmp/validate-lang-pip-keys-$$.txt"
+    if python3 "$LANG_PIP_KEYS_CHECK" "$LANG_SRC" >"$LANG_PIP_OUT" 2>&1; then
+        print_success "PIP-Sprachkeys OK"
+        log "INFO" "Language PIP keys check OK"
+    else
+        print_warning "PIP-Sprachprüfung meldet fehlende oder mehrfach importierte Schlüssel"
+        head -30 "$LANG_PIP_OUT"
+        log "WARNING" "Language PIP key check reported a problem"
+        WARNINGS=$((WARNINGS + 1))
+    fi
+    rm -f "$LANG_PIP_OUT"
 fi
 
 echo ""

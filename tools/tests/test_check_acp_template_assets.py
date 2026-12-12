@@ -67,6 +67,33 @@ class AcpTemplateAssetsTests(unittest.TestCase):
             package.write_text('<package xmlns="http://www.woltlab.com" name="com.example.addon"/>')
             self.assertEqual(subprocess.run([sys.executable, str(SCRIPT), str(addon)], env=env, capture_output=True).returncode, 1)
 
+    def test_family_assets_resolve_staging_directory_and_required_package(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            family = Path(tmp)
+            addon, base = family / "addon/temp_edit", family / "base/temp_edit"
+            (addon / "acptemplates").mkdir(parents=True)
+            (base / "files/js/Shared").mkdir(parents=True)
+            (addon / "package.xml").write_text(
+                '<package xmlns="http://www.woltlab.com" name="com.example.addon">'
+                '<requiredpackages><requiredpackage>com.example.base</requiredpackage></requiredpackages></package>'
+            )
+            (base / "package.xml").write_text('<package xmlns="http://www.woltlab.com" name="com.example.base"/>')
+            (addon / "acptemplates/demo.tpl").write_text('<script>require(["Shared/Copy"]);</script>')
+            asset = base / "files/js/Shared/Copy.js"
+            asset.write_text("define([],()=>{});")
+            manifest = family / "family.json"
+            manifest.write_text('{"paths":["addon","base"]}')
+            env = {**os.environ, "SWPM_FAMILY_MANIFEST": str(manifest), "WOLTLAB_CORE_REFERENCE": str(family / "suite")}
+            command = [sys.executable, str(SCRIPT), str(addon)]
+            result = subprocess.run(command, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            asset.unlink()
+            result = subprocess.run(command, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("missing AMD module", result.stdout)
+            self.assertIn("Shared/Copy", result.stdout)
+            self.assertEqual(result.stderr, "")
+
 
 if __name__ == "__main__":
     unittest.main()

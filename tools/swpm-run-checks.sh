@@ -143,7 +143,7 @@ while IFS='|' read -r id sev script needs label; do
         continue
     fi
 
-    if ! needs_ok "$needs"; then
+    if ! needs_ok "$needs" && ! { [ "$id" = "language-pip-keys" ] && [ -n "${SWPM_FAMILY_MANIFEST:-${WOLTLAB_FAMILY_MANIFEST:-}}" ]; }; then
         continue
     fi
 
