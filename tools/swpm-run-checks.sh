@@ -106,8 +106,9 @@ has_findings() {
 
     case "$id" in
         template-layout)
-            printf '%s\n' "$out" | grep -q 'WARN:' && return 0
-            [ "$rc" -eq 2 ] && return 0
+            if [[ "$out" == *"WARN:"* || "$rc" -ne 0 ]]; then
+                return 0
+            fi
             return 1
             ;;
         language-keys)
@@ -165,7 +166,11 @@ while IFS='|' read -r id sev script needs label; do
     out=$(python3 "$script_path" "${args[@]}" 2>&1) || rc=$?
 
     if ! has_findings "$id" "$rc" "$out"; then
-        print_success "${label} OK"
+        if [[ "$id" == template-layout && "$out" == *"INFO:"* ]]; then
+            print_info "$out"
+        else
+            print_success "$label OK"
+        fi
         continue
     fi
 

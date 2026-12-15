@@ -1,6 +1,8 @@
 """Contract tests for the package validator's template-check report."""
 
 from pathlib import Path
+import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -101,6 +103,113 @@ log() { :; }
         self.assertEqual(result.returncode, 1)
         self.assertIn("Vorlagencheck übersprungen", result.stdout)
         self.assertNotIn(SUCCESS, result.stdout)
+
+
+class IncludeTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.core = self.root / "core"
+        self.env = dict(os.environ, WOLTLAB_CORE_REFERENCE=str(self.core), WOLTLAB_ROOT="")
+        for folder in ("templates", "acptemplates"):
+            source = self.root / folder
+            source.mkdir()
+            (source / "exampleAdd.tpl").touch()
+            (source / "exampleEdit.tpl").write_text("\n{include file='exampleAdd'}")
+            target = self.core / ("templates" if folder == "templates" else "acp/templates")
+            target.mkdir(parents=True)
+            (target / "header.tpl").touch()
+        self.package = self.root / "package.xml"
+        self.package.write_text(
+            '<package xmlns="http://www.woltlab.com"><instructions type="install">'
+            '<instruction type="template" application="example"/>'
+            '<instruction type="acpTemplate" application="example"/>'
+            '</instructions></package>'
+        )
+
+    def check_layout(self, expected, *args):
+        result = subprocess.run(
+            ["python3", TOOLS / "check-template-layout.py", "--json", *args, self.root],
+            text=True, capture_output=True, env=self.env,
+        )
+        self.assertEqual(result.returncode, expected, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_both_pips(self):
+        warnings = self.check_layout(0)["warnings"]
+        self.assertEqual(len(warnings), 2)
+        self.assertEqual(warnings, self.check_layout(2, "--strict")["warnings"])
+        for folder, warning in zip(("templates", "acptemplates"), warnings):
+            self.assertIn(folder + "/exampleEdit.tpl:2", warning)
+            self.assertIn("application='example'", warning)
+
+    def test_application_default_and_wcf_plugin(self):
+        xml = self.package.read_text().replace(' application="example"', '')
+        self.package.write_text(xml)
+        self.assertEqual(self.check_layout(0, "--strict")["warnings"], [])
+        self.package.write_text(xml.replace("<package ", '<package name="org.example.demo" ').replace(
+            "<instructions ", "<packageinformation><isapplication>1</isapplication></packageinformation>"
+            "<instructions "
+        ))
+        report = self.check_layout(2, "--strict")
+        self.assertEqual(len(report["warnings"]), 2)
+        self.assertIn("application='demo'", report["warnings"][0])
+
+    def test_runner_scope(self):
+        runner = (TOOLS / "swpm-run-checks.sh").read_text()
+        block = runner[runner.index("has_findings()"):runner.index("FAIL_TOTAL=0")]
+        for rc, out, finding in [(0, "INFO: skipped", False), (0, "  WARN: x", True), (1, "", True)]:
+            result = subprocess.run(["bash", "-c", block + 'has_findings template-layout "$1" "$2"',
+                                     "runner", str(rc), out])
+            self.assertEqual(result.returncode, 0 if finding else 1)
+
+    def test_scope(self):
+        for path in self.root.glob("*templates/exampleEdit.tpl"):
+            path.write_text("""
+{include file='header'}
+{include file="exampleAdd" application="example"}
+{include application='other' file='exampleAdd'}
+{include file=$template}
+{include file='other'}
+{* {include file='exampleAdd'} *}
+{literal}{include file='exampleAdd'}{/literal}""")
+        self.assertEqual(self.check_layout(0, "--strict")["warnings"], [])
+
+    def test_core_collision_and_multiple_pips(self):
+        (self.core / "acp/templates/exampleAdd.tpl").touch()
+        self.package.write_text(self.package.read_text().replace(
+            "</instructions>", '<instruction type="template" application="other"/></instructions>'
+        ))
+        report = self.check_layout(0, "--strict")
+        self.assertEqual(len(report["include_skipped"]), 1)
+        self.assertEqual(report["warnings"], [])
+
+    def test_missing_reference(self):
+        self.env["WOLTLAB_CORE_REFERENCE"] = ""
+        self.assertEqual(len(self.check_layout(0)["include_skipped"]), 2)
+
+    def test_validator_failure(self):
+        validator = (TOOLS / "validate-plugin.sh").read_text()
+        block = validator[validator.index("LAYOUT_ROOT="):validator.index("# 5c. PIP-Quellen")]
+        preamble = """
+TOOLS_DIR=$1
+VALIDATE_SOURCE_DIR=$2
+STRICT_LAYOUT=true
+ERRORS=0
+print_error() { echo "ERROR:$*"; }
+print_success() { echo "SUCCESS:$*"; }
+log() { :; }
+"""
+        for xml, message in [(self.package.read_text(), "application='example'"), ("<", "abgebrochen")]:
+            self.package.write_text(xml)
+            result = subprocess.run(
+                ["bash", "-ec", preamble + block + '\nexit "$ERRORS"', "check", TOOLS, self.root],
+                capture_output=True, text=True, env=self.env,
+            )
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn(message, result.stdout)
+            self.assertNotIn("SUCCESS:", result.stdout)
 
 
 if __name__ == "__main__":

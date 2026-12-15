@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Anwendungszuordnung von Includes (#22)
+
+Der Layoutprüfer erkennt statische lokale Includes ohne Anwendung in Frontend und ACP. Der Validator meldet einen Prüfabbruch als Fehler. Der Build weist auf fehlende Referenzen hin. Ohne passende Core-Referenz ist die Zuordnung offen. Die Grenzen stehen in beiden Fassungen der Paketlayout-Dokumentation.
+
+Lokal bestanden 142 Python-Tests und die Bash-Prüfungen, darunter 14 Tests für die Berichtsausgabe. Die Bash-Syntaxprüfung bestand, ShellCheck meldete keine neuen Hinweise. Vor der Integration die beiden Dokumentationskonflikte mit #6 auflösen und die gemeinsame Fassung prüfen.
+
 ## Abbruch der Modifier-Prüfung (#20)
 
 Bei Exitcode 2 ohne Ausgabe meldete der Validator Erfolg. Bei einer Teilausgabe fehlte der Hinweis auf den Abbruch. Der Validator prüft nun zuerst den Exitcode und wertet erst bei regulärem Abschluss die Befunde aus. Die Tests decken beide Abbrüche sowie einen leeren Bericht und zwei reguläre Befunde ab.

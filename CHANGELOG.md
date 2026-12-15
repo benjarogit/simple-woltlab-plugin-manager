@@ -4,6 +4,7 @@
 
 - Der Validator meldet einen abgebrochenen Modifier-Check als Fehler (#20). / The validator reports an interrupted modifier check as an error (#20).
 - Der Bericht zum Vorlagencheck nennt ungültige Modifier und Script-Ausgabe als Prüfumfang. Dynamische CSS-Werte brauchen eine gesonderte Prüfung. Fehlende oder nicht ausführbare Checks erscheinen als Warnung.
+- Statische Includes ohne passende Anwendung werden bei eindeutiger Zuordnung gemeldet (#22). / Report static includes missing an unambiguous application qualifier (#22).
 
 ## Version 1.3.0 – 2026-07-31
 

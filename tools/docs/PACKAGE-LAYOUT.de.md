@@ -68,6 +68,10 @@ Wenn `files/` existiert, wird **nur** daraus gepackt (nicht zusätzlich `lib/`).
 ./tools/validate-plugin.sh --strict [plugin]
 ```
 
+Für die Include-Prüfung muss `WOLTLAB_CORE_REFERENCE` (ersatzweise `WOLTLAB_ROOT`) auf das zur Zielversion passende Core-Verzeichnis mit `templates/header.tpl` bzw. `acp/templates/header.tpl` zeigen. Der Prüfer untersucht statische Includes in den Quellverzeichnissen `templates/` und `acptemplates/`. Er übernimmt die Anwendung der Installationsanweisung oder bei Apps das letzte Segment des Paketnamens.
+
+Liegt etwa `exampleAdd.tpl` nur in der Anwendung `example`, benötigt `{include file='exampleAdd' application='example'}` die explizite Zuordnung. Ohne sie sucht der Compiler in `wcf`. Der Prüfer warnt bei fehlender Zuordnung. Mit `--strict` beendet er sich dann mit Code 2. Dynamische Namen und explizite Verweise auf andere Anwendungen bleiben ungeprüft. Fehlende Referenzen oder mehrdeutige Archive erscheinen als Hinweis und in `include_skipped` im JSON-Bericht. Die native Kompilierung bleibt erforderlich.
+
 `--json` bei `build.sh` unterdrückt die normalen Logzeilen nicht; der JSON-Block erscheint am Ende bei Erfolg (`ok: true`) oder bei `build_fail` auf stderr (`ok: false`).
 
 ## Weitere SWPM-Funktionen

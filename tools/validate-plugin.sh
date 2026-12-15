@@ -1159,21 +1159,28 @@ if [ -n "$LAYOUT_ROOT" ] && [ -d "$LAYOUT_ROOT" ]; then
         fi
         LAYOUT_RC=0
         LAYOUT_OUT=$(python3 "$LAYOUT_CHECK" "${LAYOUT_ARGS[@]}" "$LAYOUT_ROOT" 2>&1) || LAYOUT_RC=$?
-        if echo "$LAYOUT_OUT" | grep -q 'WARN:'; then
+        if [[ "$LAYOUT_OUT" == *"INFO:"* ]]; then
+            printf '%s\n' "$LAYOUT_OUT" | grep '^INFO:' || true
+        fi
+        if (( LAYOUT_RC != 0 )) && [[ "$LAYOUT_RC:$LAYOUT_OUT" != 2:*WARN:* ]]; then
+            print_error "Template-Layout-Prüfung abgebrochen (Exit $LAYOUT_RC)"
+            log "ERROR" "$LAYOUT_OUT"
+            ERRORS=$((ERRORS + 1))
+        elif [[ "$LAYOUT_OUT" == *"WARN:"* ]]; then
             while IFS= read -r line; do
                 [ -z "$line" ] && continue
                 echo -e "   ${YELLOW}→${NC} $line"
                 log "WARNING" "$line"
             done <<< "$(echo "$LAYOUT_OUT" | grep 'WARN:')"
             if [ "$STRICT_LAYOUT" = true ] || [ "$LAYOUT_RC" -eq 2 ]; then
-                print_error "Root-*.tpl — nach templates/ verschieben (WoltLab-Norm)"
+                print_error "Template-Layout oder Include-Zuordnung prüfen"
                 ERRORS=$((ERRORS + 1))
             else
-                print_warning "Root-*.tpl — nach templates/ verschieben (WoltLab-Norm); --strict zum Failen"
+                print_warning "Template-Layout oder Include-Zuordnung prüfen; --strict zum Failen"
                 WARNINGS=$((WARNINGS + 1))
             fi
         else
-            print_success "Template-Layout OK (templates/ oder keine Root-*.tpl)"
+            print_success "Template-Layout ohne Befund im geprüften Umfang"
             log "INFO" "Template layout OK"
         fi
     else

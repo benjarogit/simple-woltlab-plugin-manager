@@ -68,6 +68,10 @@ If `files/` exists, packing uses **only** that folder (not `lib/` as well). Use 
 ./tools/validate-plugin.sh --strict [plugin]
 ```
 
+For include checks, point `WOLTLAB_CORE_REFERENCE` (fallback `WOLTLAB_ROOT`) at the target version's Core directory containing `templates/header.tpl` or `acp/templates/header.tpl` as appropriate. The checker inspects static includes in the source folders `templates/` and `acptemplates/`. It uses the installation instruction's application or, for apps, the final segment of the package name.
+
+If only the application `example` provides `exampleAdd.tpl`, use `{include file='exampleAdd' application='example'}`. Without the application the compiler looks in `wcf`. The checker warns about this omission and exits with code 2 in `--strict` mode. Dynamic names and explicit references to other applications are outside its scope. Missing references and ambiguous archives appear in informational output and in the JSON field `include_skipped`. Native compilation is still required.
+
 `--json` on `build.sh` does not hide the normal log lines; the JSON block appears at the end on success (`ok: true`) or via `build_fail` on stderr (`ok: false`).
 
 ## Other SWPM features
