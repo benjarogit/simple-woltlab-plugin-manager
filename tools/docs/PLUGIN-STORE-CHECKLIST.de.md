@@ -35,7 +35,7 @@ Was WoltLab beim Upload prüft — und womit du es **vorher lokal** abdeckst:
 |-------------------|---------------------|
 | PHP- und XML-Dateien syntaktisch korrekt | `validate-plugin.sh` → PHP/XML-Syntax |
 | Archiv enthält alle in `package.xml` deklarierten Dateien | `validate-plugin.sh` → Datei-Vollständigkeit |
-| Keine überflüssigen Dateien (`.DS_Store`, `Thumbs.db`, fremde PIP-Archive, …) | `validate-plugin.sh` + `build.sh` + `check-package-pip-archives.py` (nur Archive aus `package.xml`; kein Demo-`templates.tar` aus dem Build-Slot) |
+| Keine überflüssigen Dateien (`.DS_Store`, `Thumbs.db`, fremde PIP-Archive, …) | `validate-plugin.sh` + `build.sh` + `check-package-pip-archives.py` (nur Archive aus `package.xml`; kein Demo-`templates.tar` aus dem Build-Slot) Der Build prüft das Paketverzeichnis, die Validierung das fertige Archiv. Der PIP-Prüfer meldet auch `__MACOSX`, `._*` und `desktop.ini` im Paket und in den direkt enthaltenen PIP-Archiven. Entferne die gemeldeten Systemdateien aus der Quelle und baue das Paket erneut. |
 | Kompatibilitätsangaben vollständig und formal korrekt | `validate-plugin.sh` → `requiredpackages`, Version |
 | Mindestversion `com.woltlab.wcf` mit Sicherheits-Support | `validate-plugin.sh` → Minversion (aktuell 6.0+; bei Release aktuelle 6.2.x setzen) |
 

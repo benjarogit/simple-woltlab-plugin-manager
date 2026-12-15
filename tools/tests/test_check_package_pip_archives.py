@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -80,6 +82,56 @@ class ExpectedArchivesTests(unittest.TestCase):
                 mod.list_root_archives(root),
                 {"files.tar", "style.tar.gz"},
             )
+
+
+class PackageContentsTests(unittest.TestCase):
+    def test_unreadable_payload_and_demo_template(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_pkg(root, '<instruction type="template" />')
+            payload = root / "templates.tar"
+            payload.write_bytes(b"not an archive")
+            self.assertIn("templates.tar", mod.check_dir(root)[0])
+            with tarfile.open(payload, "w") as archive:
+                archive.addfile(tarfile.TarInfo("demoRequest.tpl"))
+            self.assertIn("demoRequest.tpl", mod.check_dir(root)[0])
+            _write_pkg(root, "")
+            self.assertIn("templates.tar", mod.check_dir(root)[0])
+
+    def test_build_directory_and_finished_archive(self):
+        for payload, name, accepted in (
+            (None, "language/.DS_Store", False),
+            ("files.tar", "./images/Thumbs.db", False),
+            ("custom.tar", "__MACOSX/icons/file.png", False),
+            ("files_wcf.tar", "js/._main.js", False),
+            ("style.tgz", "images/DESKTOP.INI", False),
+            ("files.tar", "config/.htaccess", True),
+            ("files.tar", "images/thumbs.db.png", True),
+        ):
+            with self.subTest(payload=payload, name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp) / "package"
+                root.mkdir()
+                if payload is None:
+                    _write_pkg(root, "")
+                    (root / name).parent.mkdir()
+                    (root / name).touch()
+                else:
+                    pip = "style" if payload == "style.tgz" else "file"
+                    _write_pkg(root, f'<instruction type="{pip}">{payload}</instruction>')
+                    mode = "w:gz" if pip == "style" else "w"
+                    with tarfile.open(root / payload, mode) as archive:
+                        archive.addfile(tarfile.TarInfo(name))
+                package = Path(tmp) / "package.tar.gz"
+                with tarfile.open(package, "w:gz") as archive:
+                    archive.add(root, arcname=".")
+                for args in ([root], ["--archive", package]):
+                    with self.subTest(mode=str(args[0])):
+                        result = subprocess.run([sys.executable, HYPHEN, *args], capture_output=True, text=True)
+                        self.assertEqual(result.returncode, 0 if accepted else 2, result.stdout + result.stderr)
+                        if not accepted:
+                            self.assertIn(name, result.stdout)
+                            if payload:
+                                self.assertIn(payload, result.stdout)
 
 
 if __name__ == "__main__":

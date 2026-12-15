@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fail if the installable package ships PIP archives that package.xml does not
-request, or ships known WoltLab-demo leftover templates in templates.tar.
+request, contains OS metadata, or includes leftover demo templates.
 
 Root cause this catches: reusing a build slot (e.g. basis-plugin/) leaves an old
 templates.tar on disk; build.sh used to ``cp *.tar`` into the final archive even
@@ -82,11 +82,9 @@ def list_root_archives(dir_path: Path) -> set[str]:
     return names
 
 
-def templates_in_archive(templates_tar: Path) -> list[str]:
-    if not templates_tar.is_file():
-        return []
-    with tarfile.open(templates_tar, "r:*") as tf:
-        return [m.name for m in tf.getmembers() if m.isfile()]
+def is_system_metadata(name: str) -> bool:
+    return any(part.casefold() in {".ds_store", "__macosx", "thumbs.db", "desktop.ini"}
+               or part.startswith("._") for part in Path(name).parts)
 
 
 def check_dir(package_dir: Path) -> list[str]:
@@ -107,20 +105,24 @@ def check_dir(package_dir: Path) -> list[str]:
     for name in sorted(expected - present):
         errors.append(f"In package.xml referenziert, fehlt aber im Paket: {name}")
 
-    tpl_tar = package_dir / "templates.tar"
-    if tpl_tar.is_file():
-        if "templates.tar" not in expected:
-            errors.append(
-                'templates.tar liegt im Paket, aber package.xml hat keine '
-                '<instruction type="template">'
-            )
-        elif ".demo" not in pid.lower():
-            for member in templates_in_archive(tpl_tar):
-                if DEMO_TEMPLATE_RE.search(member):
-                    errors.append(
-                        f"Demo-/Scaffold-Template in templates.tar: {member} "
-                        f"(Paket {pid} — fremder Rest, Store: keine überflüssigen Dateien)"
-                    )
+    for path in sorted(package_dir.rglob("*")):
+        if is_system_metadata(path.name):
+            errors.append(f"Systemdatei im Paket: {path.relative_to(package_dir)}")
+
+    for name in sorted(present & expected):
+        check_demo = name == "templates.tar" and ".demo" not in pid.lower()
+        try:
+            with tarfile.open(package_dir / name, "r:*") as archive:
+                for member in archive:
+                    if is_system_metadata(member.name):
+                        errors.append(f"Systemdatei in {name}: {member.name}")
+                    if check_demo and member.isfile() and DEMO_TEMPLATE_RE.search(member.name):
+                        errors.append(
+                            f"Demo-/Scaffold-Template in templates.tar: {member.name} "
+                            f"(Paket {pid} — fremder Rest, Store: keine überflüssigen Dateien)"
+                        )
+        except (tarfile.TarError, OSError, EOFError) as error:
+            errors.append(f"Archiv {name} nicht lesbar: {error}")
     return errors
 
 

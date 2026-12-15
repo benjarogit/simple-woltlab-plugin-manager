@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Systemdateien im Paket / Package metadata (#23)
+
+Der PIP-Prüfer meldet Systemdateien im Paket und in den direkt enthaltenen PIP-Archiven. Zehn vorher übersehene Fälle schlagen jetzt wie erwartet fehl. Vier zulässige Vergleichsfälle bleiben erfolgreich. Der Prüfblock aus dem Build bricht bei einer Testdatei in files.tar ab und akzeptiert das saubere Archiv.
+
+Run the regression with `python3 -B tools/tests/test_check_package_pip_archives.py`. It covers both staging and finished archives, custom file names, compressed styles, unreadable payloads and demo templates. The build check was exercised in isolation. No release was produced.
+
 ## Missing translations / Fehlende Übersetzungen (#21)
 
 The validator skips the informational list of unused phrases when reporting missing translations. The regression with 12,000 unused phrases previously stopped with status 141. Both language sections and the source locations now reach the output. The validation still counts the error and removes its temporary file.

@@ -4,6 +4,7 @@
 
 ### Plugin-Manager
 
+- **Paketprüfung / Package validation** – Build und Validierung melden Windows- und macOS-Systemdateien auch innerhalb der PIP-Archive. Build and validation now report Windows and macOS metadata inside PIP archives. (#23)
 - **Language validation / Sprachprüfung** – Large reports now show missing translations and their source locations without interrupting validation. Auch bei umfangreichen Berichten zeigt die Prüfung fehlende Übersetzungen mit Fundstelle und läuft bis zur Zusammenfassung weiter. (#21)
 - **Template-IDs** – Die Prüfung meldet lokalisierte Zahlen in `data-object-id` und `data-link-id`. / The checker flags localized numbers in `data-object-id` and `data-link-id`.
 
