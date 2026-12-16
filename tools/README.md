@@ -138,6 +138,15 @@ The `tools/` folder holds the day-to-day scripts: build a plugin, validate it, c
 
 Covers `common.sh` helpers (release paths, `check_port_reachable` allowlist) and `check-package-pip-archives.py`. Also runs in CI via `.github/workflows/tools-tests.yml`.
 
+### Compare an update against a baseline archive
+
+```bash
+python3 tools/check-package-pip-archives.py --archive update.tar.gz \
+  --baseline previous.tar.gz --baseline-sha256 "$EXPECTED_SHA256"
+```
+
+Set `EXPECTED_SHA256` to the recorded SHA-256 of the archive actually installed. Two builds with the same version can differ. This optional comparison checks the package identifier, `fromversion` and the XML files declared for `option` and `objectType` during installation. It compares file bytes and requires a matching update instruction type and file name for each changed source. Review removed sources and alternative script migrations manually. Use archives with `package.xml` at the root and consistent version spelling. Patterns such as `1.0.*` are supported. Test the actual update with existing data as well.
+
 ### Optional checks (TypeScript, PHPStan, ruff)
 
 Only when that tech is part of the project:
@@ -188,6 +197,8 @@ python3 tools/fix-template-xss-escaping.py /path/to/plugin --dry-run
 ### Product line (core + add-ons)
 
 **What it does:** Check and build related packages in dependency order via `swpm-family.json` (`family:check`, `family:build`, `family:validate`). Optional scaffold: `family:init --scaffold`.
+
+With an explicit manifest and required packages from the family, the existing language check warns when two packages in that dependency chain declare the same installation key for the same language target. The warning names the locale, key, and package identifiers. The family check also reports wildcard instructions that map several files to the same target. Referencing a key supplied by a required package remains supported.
 
 **Commands:**
 

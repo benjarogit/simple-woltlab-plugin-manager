@@ -29,8 +29,10 @@ Der Unterordner heißt wie dein Plugin-Ordner (nicht die Paket-ID). `unpack`, `p
 | `templates/` | `templates.tar` | **Standardort** — Frontend-Templates (`.tpl`) hier ablegen |
 | `acptemplates/` | `acptemplates.tar` | Templates für das Admin Control Panel (ACP) |
 | `files/` | `files.tar` | Inhalt von `files/` statt `lib/`, `acp/`, `style/` im Root |
-| `files_wcf/` | `files_wcf.tar` | Dateien für das WCF-Verzeichnis statt `js/` + `lib/bootstrap/` im Root |
+| `files_wcf/` | `files_wcf.tar` | Dateien für das WCF-Verzeichnis statt `js/`, `lib/bootstrap/` und `acp/uninstall/` im Root |
 | `style/style.xml` | `style.tar` / `style.tgz` / `style.tar.gz` | Style-PIP — Archivname kommt aus `package.xml` (`pack-style-tar.sh`) |
+
+Wenn `files_wcf/` vorhanden ist, packt SWPM die WCF-Dateien aus diesem Ordner. Build und Validierung melden einen Fehler, wenn gleichzeitig WCF-Dateien unter `js/`, `lib/bootstrap/` oder `acp/uninstall/` im Root liegen. Verwende für alle WCF-Dateien dasselbe Layout. Der integrierte TypeScript-Build verwendet das Root-Layout mit Ausgabe nach `js/`. Bereits kompilierte Module können im expliziten Layout unter `files_wcf/js/` liegen.
 
 ### Style-Pakete (reiner Stil, z. B. Theme)
 

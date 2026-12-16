@@ -44,7 +44,10 @@ def required_sources(root: Path) -> tuple[Path, ...]:
     result = []
     for rel in data.get("paths", []):
         candidate = (source.parent / rel).resolve()
-        if candidate == root.resolve():
+        staged = candidate / "temp_edit"
+        if (staged / "package.xml").is_file():
+            candidate = staged.resolve()
+        if candidate == root:
             continue
         metadata = ET.parse(candidate / "package.xml").getroot()
         if metadata.get("name") in required:
