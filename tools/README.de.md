@@ -138,6 +138,15 @@ Im Ordner `tools/` stecken die Skripte für den Alltag: Plugin bauen, prüfen, T
 
 Prüft `common.sh`-Helfer (Release-Pfade, Allowlist in `check_port_reachable`) und `check-package-pip-archives.py`. Läuft auch in CI über `.github/workflows/tools-tests.yml`.
 
+### Update mit einem Ausgangsarchiv vergleichen
+
+```bash
+python3 tools/check-package-pip-archives.py --archive update.tar.gz \
+  --baseline previous.tar.gz --baseline-sha256 "$EXPECTED_SHA256"
+```
+
+Setze `EXPECTED_SHA256` auf die dokumentierte SHA-256 des tatsächlich installierten Archivs. Auch Pakete mit derselben Version können unterschiedliche Inhalte haben. Der optionale Vergleich prüft Paketkennung, `fromversion` und die bei der Installation angegebenen XML-Dateien für `option` und `objectType`. Er vergleicht die Dateibytes und erwartet für geänderte Quellen den passenden Typ und Dateinamen im Update. Entfernte Quellen und abweichende Skriptmigrationen erfordern eine manuelle Prüfung. Verwende Archive mit `package.xml` im Stamm und übereinstimmender Versionsschreibweise. Muster wie `1.0.*` werden unterstützt. Ein Testupdate mit Bestandsdaten bleibt erforderlich.
+
 ### Optionale Checks (TypeScript, PHPStan, ruff)
 
 Nur relevant, wenn die jeweilige Technik im Projekt vorkommt:

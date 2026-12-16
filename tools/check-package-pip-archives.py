@@ -15,6 +15,7 @@ PACKAGE_DIR = unpacked package root (package.xml + *.tar). Exit 0 OK, 2 fail.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import sys
 import tarfile
@@ -139,6 +140,82 @@ def check_outer_archive(archive: Path) -> list[str]:
         return [f"package.xml nicht gefunden in {archive}"]
 
 
+def registration_sources(block: ET.Element) -> set[tuple[str, str]]:
+    sources = set()
+    for node in block:
+        kind = node.get("type")
+        if local_tag(node) == "instruction" and kind in ("option", "objectType"):
+            sources.add((kind, (node.text or "").strip() or f"{kind}.xml"))
+    return sources
+
+
+def archive_registrations(path: Path, expected_hash: str | None = None):
+    """Read declared install sources directly from the same file that was hashed."""
+    with path.open("rb") as stream:
+        if expected_hash is not None:
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+            if digest.hexdigest() != expected_hash.lower():
+                raise ValueError("SHA-256 des Ausgangsarchivs stimmt nicht überein")
+            stream.seek(0)
+        with tarfile.open(fileobj=stream, mode="r:*") as archive:
+            files = {}
+            for member in archive:
+                if member.isdir():
+                    continue
+                name = member.name.removeprefix("./")
+                if name in files:
+                    raise ValueError(f"Doppelter Archiveintrag: {name}")
+                files[name] = member
+
+            def read(name):
+                if name not in files or not files[name].isfile():
+                    raise ValueError(f"Reguläre Datei fehlt im Paket: {name}")
+                return archive.extractfile(files[name]).read()
+
+            root = ET.fromstring(read("package.xml"))
+            identity = (root.get("name") or "").strip()
+            version = (root.findtext("./{*}packageinformation/{*}version") or "").strip()
+            if local_tag(root) != "package" or not identity or not version:
+                raise ValueError("Paketkennung oder Version fehlt")
+            blocks = root.findall("./{*}instructions")
+            install = [block for block in blocks if block.get("type") == "install"]
+            if len(install) != 1:
+                raise ValueError("Genau ein Installationsblock erforderlich")
+            sources = {key: read(key[1]) for key in registration_sources(install[0])}
+            return identity, version, sources, blocks
+
+
+def check_update(archive: Path, baseline: Path, digest: str) -> list[str]:
+    old_id, version, old, _ = archive_registrations(baseline, digest)
+    new_id, _, new, blocks = archive_registrations(archive)
+    if old_id != new_id:
+        raise ValueError("Abweichende Paketkennung im Ausgangsarchiv")
+    # PackageArchive indexes by fromversion, then uses the first matching block.
+    updates = {node.get("fromversion"): node for node in blocks if node.get("type") == "update"}
+    for pattern, block in updates.items():
+        if not pattern or pattern == "*":
+            continue
+        if re.fullmatch(re.escape(pattern).replace(r"\*", ".*"), version, re.IGNORECASE):
+            break
+    else:
+        raise ValueError(f"Kein passender Updateblock mit fromversion für {version}")
+    covered = registration_sources(block)
+    scripted = any(node.get("type") in ("script", "sql") for node in block)
+    errors = []
+    for key in sorted(old.keys() | new.keys()):
+        if old.get(key) == new.get(key):
+            continue
+        kind, name = key
+        if key not in new:
+            errors.append(f"{kind}: entfernte Quelle {name} manuell prüfen")
+        elif key not in covered:
+            reason = "Skriptmigration manuell prüfen" if scripted else "Updateanweisung fehlt"
+            errors.append(f"{kind}: {name} geändert seit {version}. {reason}")
+    return errors
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("path", type=Path, help="Paket-Root oder fertiges .tar.gz")
@@ -147,14 +224,25 @@ def main() -> int:
         action="store_true",
         help="path ist ein fertiges .tar.gz/.tar (sonst Verzeichnis)",
     )
+    ap.add_argument("--baseline", type=Path, help="Ausgangsarchiv zum Vergleich von option und objectType")
+    ap.add_argument("--baseline-sha256", help="Erwartete SHA-256 des Ausgangsarchivs")
     args = ap.parse_args()
+    if (args.baseline is None) != (args.baseline_sha256 is None):
+        ap.error("--baseline und --baseline-sha256 gemeinsam angeben")
     path: Path = args.path
     if not path.exists():
         print(f"Pfad nicht gefunden: {path}", file=sys.stderr)
         return 1
 
     as_archive = args.archive or path.name.endswith((".tar.gz", ".tgz"))
-    errors = check_outer_archive(path) if as_archive else check_dir(path)
+    if args.baseline and not as_archive:
+        ap.error("--baseline erfordert ein fertiges Paketarchiv")
+    try:
+        errors = check_outer_archive(path) if as_archive else check_dir(path)
+        if args.baseline:
+            errors.extend(check_update(path, args.baseline, args.baseline_sha256))
+    except (OSError, EOFError, ValueError, tarfile.TarError, ET.ParseError) as exc:
+        errors = [str(exc)]
 
     if errors:
         print("check-package-pip-archives: FEHLER")

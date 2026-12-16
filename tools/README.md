@@ -138,6 +138,15 @@ The `tools/` folder holds the day-to-day scripts: build a plugin, validate it, c
 
 Covers `common.sh` helpers (release paths, `check_port_reachable` allowlist) and `check-package-pip-archives.py`. Also runs in CI via `.github/workflows/tools-tests.yml`.
 
+### Compare an update against a baseline archive
+
+```bash
+python3 tools/check-package-pip-archives.py --archive update.tar.gz \
+  --baseline previous.tar.gz --baseline-sha256 "$EXPECTED_SHA256"
+```
+
+Set `EXPECTED_SHA256` to the recorded SHA-256 of the archive actually installed. Two builds with the same version can differ. This optional comparison checks the package identifier, `fromversion` and the XML files declared for `option` and `objectType` during installation. It compares file bytes and requires a matching update instruction type and file name for each changed source. Review removed sources and alternative script migrations manually. Use archives with `package.xml` at the root and consistent version spelling. Patterns such as `1.0.*` are supported. Test the actual update with existing data as well.
+
 ### Optional checks (TypeScript, PHPStan, ruff)
 
 Only when that tech is part of the project:

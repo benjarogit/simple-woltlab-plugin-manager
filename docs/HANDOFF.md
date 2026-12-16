@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Updatevergleich / Update comparison (#25)
+
+Der optionale Vergleich benötigt das Ausgangsarchiv und dessen erwartete SHA-256. Zwei gleich versionierte Ausgangspakete lösen nur bei abweichenden XML-Quellen einen Befund aus. Der vollständige Werkzeuglauf bestand mit 138 Python-Tests und den Shell-Prüfungen. Den Zielstand anschließend mit Bestandsdaten testen.
+
+Use the documented baseline flags in `tools/README.md`. The comparison covers option and object type sources. Review script migrations and removed files manually. The regression includes different payloads sharing the same version.
+
 ## Systemdateien im Paket / Package metadata (#23)
 
 Der PIP-Prüfer meldet Systemdateien im Paket und in den direkt enthaltenen PIP-Archiven. Zehn vorher übersehene Fälle schlagen jetzt wie erwartet fehl. Vier zulässige Vergleichsfälle bleiben erfolgreich. Der Prüfblock aus dem Build bricht bei einer Testdatei in files.tar ab und akzeptiert das saubere Archiv.
