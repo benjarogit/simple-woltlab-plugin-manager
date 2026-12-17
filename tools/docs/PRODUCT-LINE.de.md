@@ -245,6 +245,10 @@ Nur Manifest ohne Ordner:
 
 ## Was SWPM in der Familie prüft
 
+Eine Basis mit Version `1.0.0 RC 1` erfüllt die Mindestversion `1.0.0` noch nicht. Ein Ausschluss ab `2.0.0` betrifft auch `2.0.0` selbst. Der Prüfer berücksichtigt Ausschlüsse in beiden Richtungen und meldet widersprüchliche Grenzen für gemeinsam benötigte WoltLab-Pakete. Zulässige Abhängigkeiten zwischen Zusatzpaketen bleiben möglich. Der Check ermittelt keine tatsächlich installierte Core-Version.
+
+Für den zusätzlichen Vergleich mit WoltLabs Versionslogik setze `SWPM_TEST_WCF_FILES` auf das ausgewählte Verzeichnis mit `lib/data/package/Package.class.php` und starte `bash tools/tests/run-tests.sh`. Ohne diese Angabe entfällt der native Vergleich.
+
 Einfach gesagt: **Alles, was du als Familie meinst, muss über `requiredpackage` an einem Stück hängen.**
 
 | Prüfung | Wenn es schiefgeht |

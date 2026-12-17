@@ -1,5 +1,11 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Versionsgrenzen in Paketfamilien / Family version constraints (#26)
+
+Auf 1cae31d bestand die Prüfung trotz unterschrittener Mindestversion und widersprüchlicher Ausschlüsse. 83 lokale Python-Tests und die Shell-Prüfungen bestanden nach der Korrektur. Der Vergleich mit der gewählten 6.3-Referenz bdf58d8d umfasst 121 Versionspaare. Siehe die Anleitung zur Produktlinie.
+
+The local suite included 22 family tests with the native comparator enabled. The check concerns package metadata. Installation, staging and release approval remain separate.
+
 ## Getrennte Referenzlinien und eigenständiges Recovery – 22. November 2026
 
 SWPM bleibt allgemeines Werkzeug für Einzelplugins, Apps und beliebige Paketfamilien. Die Zielversion wird ausdrücklich aus Paket-/WCF-Kompatibilität und gegebenenfalls ausgewähltem Familienmanifest bestimmt. Keine stillschweigende neueste Linie, kein Rückgriff auf fremde Core-/Typdefinitionen. Referenzen liegen getrennt unter `.references/X.Y/`; explizite alte Roots bleiben auswählbar. Herkunft, Branch, Commit und Core-Archivhash werden protokolliert. JSON-tsconfig mit direkten Compilerpfaden erforderlich; geerbte Konfigurationen werden mit Fehler abgewiesen. Verwaltete Referenzen erfordern eigenständige Git-Checkouts ohne umgeleitete oder geteilte Metadaten.

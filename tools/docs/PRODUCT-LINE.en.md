@@ -245,6 +245,10 @@ Manifest only (no folders):
 
 ## What SWPM checks in a family
 
+A base version of `1.0.0 RC 1` falls below a minimum of `1.0.0`. An exclusion starting at `2.0.0` includes that version. The checker considers exclusions in both directions and reports conflicting bounds on shared WoltLab dependencies. Add-ons can depend on other add-ons. This check does not inspect the installed Core version.
+
+To compare versions with WoltLab’s native implementation, set `SWPM_TEST_WCF_FILES` to the selected directory containing `lib/data/package/Package.class.php` and run `bash tools/tests/run-tests.sh`. Without that setting the native comparison is skipped.
+
 In plain terms: **Everything you mean as one family must hang together via `requiredpackage`.**
 
 | Check | When it fails |
