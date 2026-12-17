@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht / Unreleased
+
+- Die Familienprüfung erkennt unzureichende Vorabversionen, widersprüchliche Ausschlüsse und ungültige Versionsstrategien.
+- Family checks now reject insufficient prerelease versions, conflicting exclusions and invalid version strategies.
+
 ## Version 1.3.0 – 2026-07-31
 
 ### Plugin-Manager

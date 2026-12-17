@@ -3,7 +3,6 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TOOLS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 fail=0
 
 echo "== bash: common helpers =="
@@ -28,6 +27,11 @@ fi
 
 echo "== python: reference synchronization =="
 if ! python3 "$SCRIPT_DIR/test_reference_sync.py"; then
+    fail=1
+fi
+
+echo "== python: family dependency versions and exclusions =="
+if ! python3 "$SCRIPT_DIR/test_family_deps.py"; then
     fail=1
 fi
 

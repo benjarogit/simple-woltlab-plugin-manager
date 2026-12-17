@@ -31,6 +31,7 @@ from typing import Any
 
 
 WOLTLAB_PREFIX = "com.woltlab."
+PACKAGE_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?: (?:dev|Alpha|Beta|RC) [0-9]+)?")
 
 
 def local_tag(tag: str) -> str:
@@ -49,21 +50,26 @@ def find_package_xml(root: Path) -> Path | None:
 
 
 def parse_version_tuple(version: str) -> tuple[int, ...]:
-    """Best-effort numeric prefix for minversion compare (1.4.20, 6.2.0 RC 1 → 6.2.0)."""
-    version = (version or "").strip()
-    m = re.match(r"^(\d+(?:\.\d+)*)", version)
-    if not m:
-        return (0,)
-    return tuple(int(x) for x in m.group(1).split("."))
+    """Compare the supported WoltLab versions with native PHP version ordering.
+
+    Package::compareVersion removes spaces and normalizes dev/Alpha/Beta/RC/pl.
+    The pl comparator is supported here, but Package::isValidVersion does not
+    permit it in package metadata, which is validated separately.
+    """
+    match = re.fullmatch(
+        r"(\d+)\.(\d+)\.(\d+)(?:(dev|alpha|beta|rc|pl)(\d+))?",
+        version.replace(" ", ""), re.I,
+    )
+    if match is None:
+        raise ValueError(f"Ungültige vergleichbare Paketversion: {version!r}")
+    qualifier = (match.group(4) or "").lower()
+    rank = {"dev": 0, "alpha": 1, "beta": 2, "rc": 3, "": 4, "pl": 5}[qualifier]
+    return (*map(int, match.group(1, 2, 3)), rank, int(match.group(5) or 0))
 
 
 def version_gte(have: str, need: str) -> bool:
     a = parse_version_tuple(have)
     b = parse_version_tuple(need)
-    # pad
-    n = max(len(a), len(b))
-    a = a + (0,) * (n - len(a))
-    b = b + (0,) * (n - len(b))
     return a >= b
 
 
@@ -73,6 +79,7 @@ def read_package_meta(xml_path: Path) -> dict[str, Any]:
     pkg_id = root.attrib.get("name", "").strip()
     version = ""
     requires: list[tuple[str, str]] = []  # (id, minversion)
+    excludes: list[tuple[str, str]] = []  # (id, excluded version and newer, or *)
     packagenames: list[tuple[str | None, str]] = []  # (lang, text)
     descriptions: list[tuple[str | None, str]] = []  # (lang, text)
 
@@ -100,11 +107,27 @@ def read_package_meta(xml_path: Path) -> dict[str, Any]:
                     continue
                 minv = req.attrib.get("minversion", "").strip()
                 requires.append((rid, minv))
+        elif tag == "excludedpackages":
+            for excluded in child:
+                if local_tag(excluded.tag) == "excludedpackage":
+                    excluded_id = (excluded.text or "").strip()
+                    if excluded_id:
+                        excludes.append((excluded_id, excluded.attrib.get("version", "").strip()))
+
+    if PACKAGE_VERSION.fullmatch(version) is None:
+        raise ValueError(f"{pkg_id or xml_path}: fehlende oder ungültige WoltLab-Paketversion {version!r}")
+    for dependency, minimum in requires:
+        if minimum and PACKAGE_VERSION.fullmatch(minimum) is None:
+            raise ValueError(f"{pkg_id}: ungültige minversion {minimum!r} für {dependency}")
+    for dependency, excluded_version in excludes:
+        if excluded_version != "*" and PACKAGE_VERSION.fullmatch(excluded_version) is None:
+            raise ValueError(f"{pkg_id}: ungültige Ausschlussversion {excluded_version!r} für {dependency}")
 
     return {
         "id": pkg_id,
         "version": version,
         "requires": requires,
+        "excludes": excludes,
         "packagenames": packagenames,
         "descriptions": descriptions,
         "xml": str(xml_path),
@@ -246,7 +269,7 @@ def build_family(manifest_path: Path) -> tuple[dict[str, Any], list[str]]:
             continue
         try:
             meta = read_package_meta(xml)
-        except ET.ParseError as exc:
+        except (ET.ParseError, ValueError) as exc:
             errors.append(f"package.xml parse error {xml}: {exc}")
             continue
         pid = meta["id"]
@@ -263,6 +286,7 @@ def build_family(manifest_path: Path) -> tuple[dict[str, Any], list[str]]:
             "path": str(root),
             "version": meta["version"],
             "requires": meta["requires"],
+            "excludes": meta["excludes"],
             "packagenames": meta.get("packagenames", []),
             "descriptions": meta.get("descriptions", []),
             "xml": meta["xml"],
@@ -278,7 +302,11 @@ def build_family(manifest_path: Path) -> tuple[dict[str, Any], list[str]]:
                     root = resolve_path(manifest_dir, entry["path"])
                     xml = find_package_xml(root)
                     if xml:
-                        meta = read_package_meta(xml)
+                        try:
+                            meta = read_package_meta(xml)
+                        except (ET.ParseError, ValueError) as exc:
+                            errors.append(f"package.xml parse error {xml}: {exc}")
+                            continue
                         if meta["id"] != wid:
                             errors.append(
                                 f"Whitelist packages[].id '{wid}' ≠ package.xml name "
@@ -290,6 +318,7 @@ def build_family(manifest_path: Path) -> tuple[dict[str, Any], list[str]]:
                                 "path": str(root.resolve()),
                                 "version": meta["version"],
                                 "requires": meta["requires"],
+                                "excludes": meta["excludes"],
                                 "packagenames": meta.get("packagenames", []),
                                 "descriptions": meta.get("descriptions", []),
                                 "xml": meta["xml"],
@@ -429,6 +458,34 @@ def build_family(manifest_path: Path) -> tuple[dict[str, Any], list[str]]:
                     f"Familie hat {have}"
                 )
 
+    # Native excludedpackage thresholds reject that version and every newer one.
+    # Check both directions because the declaring package need not require the
+    # incompatible sibling itself.
+    external_requirements: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    external_exclusions: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for pid, pkg in packages.items():
+        for dependency, minimum in pkg["requires"]:
+            if dependency not in packages:
+                external_requirements[dependency].append((pid, minimum))
+        for dependency, threshold in pkg["excludes"]:
+            if dependency in packages:
+                have = packages[dependency]["version"]
+                if threshold == "*" or version_gte(have, threshold):
+                    errors.append(
+                        f"{pid} schließt {dependency} ab {threshold} aus, Familie hat {have}"
+                    )
+            else:
+                external_exclusions[dependency].append((pid, threshold))
+    for dependency, requirements in external_requirements.items():
+        minima = [minimum for _, minimum in requirements if minimum]
+        minimum = max(minima, key=parse_version_tuple) if minima else None
+        for owner, threshold in external_exclusions[dependency]:
+            if threshold == "*" or (minimum is not None and version_gte(minimum, threshold)):
+                errors.append(
+                    f"Kein gemeinsamer Versionsbereich für {dependency}: benötigt ab "
+                    f"{minimum or '(beliebig)'}, aber {owner} schließt ab {threshold} aus"
+                )
+
     # Multi-root note
     roots_dir = [i for i in ids if not directed[i]]
     if len(roots_dir) > 1 and len(components) == 1:
@@ -471,10 +528,11 @@ def build_family(manifest_path: Path) -> tuple[dict[str, Any], list[str]]:
 
     ordered_pkgs = [packages[i] for i in order if i in packages]
 
-    strategy = (manifest.get("versionStrategy") or "independent").strip().lower()
+    raw_strategy = manifest.get("versionStrategy", "independent")
+    strategy = raw_strategy.strip().lower() if isinstance(raw_strategy, str) else ""
     if strategy not in ("independent", "lockstep"):
-        warnings.append(
-            f"Unbekannte versionStrategy '{strategy}' — erwartet independent|lockstep"
+        errors.append(
+            f"Unbekannte versionStrategy {raw_strategy!r} — erwartet independent|lockstep"
         )
     elif strategy == "lockstep":
         versions = sorted({(packages[i]["version"] or "").strip() for i in ids})
