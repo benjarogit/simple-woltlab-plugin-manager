@@ -1,5 +1,9 @@
 # Übergabe: SWPM – sichere Referenzen und Paketfamilien
 
+## Validator: fehlende excludedpackages / 19.12.2026
+
+`tools/validate-plugin.sh` behandelte ein Plugin ohne `<excludedpackages>` mit `grep -c ... || echo "0"` und erzeugte dadurch zwei Nullzeilen; die folgende Ganzzahlprüfung brach mit „Ganzzahl erwartet“ ab. Die Ermittlung ist jetzt auf eine einzelne Null normalisiert. Regression: `tools/tests/test_validate_plugin_excluded.py`, eingebunden in `tools/tests/run-tests.sh`. Die vollständige SWPM-Testsuite lief grün. Anlass war der Sunny-Equipment-Build; keine Produktlogik im Manager, kein Release.
+
 ## Getrennte Referenzlinien und eigenständiges Recovery – 22. November 2026
 
 SWPM bleibt allgemeines Werkzeug für Einzelplugins, Apps und beliebige Paketfamilien. Die Zielversion wird ausdrücklich aus Paket-/WCF-Kompatibilität und gegebenenfalls ausgewähltem Familienmanifest bestimmt. Keine stillschweigende neueste Linie, kein Rückgriff auf fremde Core-/Typdefinitionen. Referenzen liegen getrennt unter `.references/X.Y/`; explizite alte Roots bleiben auswählbar. Herkunft, Branch, Commit und Core-Archivhash werden protokolliert. JSON-tsconfig mit direkten Compilerpfaden erforderlich; geerbte Konfigurationen werden mit Fehler abgewiesen. Verwaltete Referenzen erfordern eigenständige Git-Checkouts ohne umgeleitete oder geteilte Metadaten.

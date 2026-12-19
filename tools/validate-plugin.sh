@@ -246,8 +246,10 @@ else
         ERRORS=$((ERRORS + 1))
     fi
 
-    # Excludedpackages Empfehlung
-    HAS_EXCLUDED=$(grep -c '<excludedpackages>' $PACKAGE_XML 2>/dev/null || echo "0")
+    # Excludedpackages Empfehlung (grep -c liefert bei 0 Treffern Exit 1 und "0";
+    # nicht zusätzlich eine zweite Nullzeile anhängen).
+    HAS_EXCLUDED=$(grep -c '<excludedpackages>' "$PACKAGE_XML" 2>/dev/null || true)
+    HAS_EXCLUDED="${HAS_EXCLUDED:-0}"
     if [ "$HAS_EXCLUDED" -eq 0 ] && [[ "$MINVERSION" =~ ^6\. ]]; then
         print_warning "Empfehlung: Füge <excludedpackages> hinzu für WoltLab 7.0 Alpha/Beta"
         echo -e "   ${YELLOW}Beispiel:${NC}"
