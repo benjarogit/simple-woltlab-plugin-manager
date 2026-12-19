@@ -56,6 +56,11 @@ if ! python3 "$SCRIPT_DIR/test_check_page_option_gates.py"; then
     fail=1
 fi
 
+echo "== python: validate excludedpackages numeric check =="
+if ! python3 "$SCRIPT_DIR/test_validate_plugin_excluded.py"; then
+    fail=1
+fi
+
 if (( fail )); then
     echo "tools/tests: FAILED"
     exit 1
